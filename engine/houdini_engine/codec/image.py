@@ -158,7 +158,7 @@ def recorta_aire(im: "Image.Image") -> "Image.Image":
     Por qué (27-dic-2026): muchos escudos de internet vienen en un lienzo de
     139×181 con aire alrededor —el del Atlético ocupa 102×130— y al encajar el LIENZO en el hueco del
     juego el escudo encogía. Los de Dinamic llenan su caja. Lo usan los conversores de escudos de
-    PCF 3, PCF 4 y PC Basket (en 5.0/6.0/7.0/2000/2001 lo hace el conversor de escudos)."""
+    PCF 3, PCF 4 y PC Basket (el de 5.0/6.0/7.0/2000/2001 lo hace en `mou._recorta_aire`)."""
     if "A" not in im.getbands():
         return im
     caja = im.getchannel("A").point(lambda v: 255 if v >= 128 else 0).getbbox()
@@ -419,11 +419,14 @@ def escudo_set(image_bytes: bytes) -> dict[str, bytes]:
     `flat=True`: los escudos son gráficos planos → se aplana el ruido para evitar puntitos.
     `encaja=True`: se conserva la proporción del escudo (Dinamic no los estiraba).
     MINIESC y NANOESC dejan libre el margen de la sombra (`SOMBRA_ESCUDO`)."""
+    from . import mou
+    usa_mou = mou.disponible()         # 1:1 con el Escudero PCF de Mourg5 (ver codec/mou.py)
     out = {}
     for name, size in ESCUDO_SIZES.items():
         m = SOMBRA_ESCUDO.get(name, 0)
         caja = (size[0] - m, size[1] - m)
-        bmp = to_game_bmp(image_bytes, caja, flat=True, encaja=True)
+        bmp = (mou.escudo(image_bytes, caja, "v56") if usa_mou
+               else to_game_bmp(image_bytes, caja, flat=True, encaja=True))
         out[name] = _con_sombra(bmp, size) if m else bmp
     return out
 
@@ -900,6 +903,19 @@ def photo_set(image_bytes: bytes, mini_bytes: bytes | None = None,
     (que viene ya encuadrada y con su fondo) y, para la minifoto, un retrato recortado
     (centrado, aguanta mucho mejor la bajada a 32×32). Con `mini_bytes` a None
     salen las dos de la misma imagen."""
+    from . import mou
+    if mou.disponible():             # el Fotero PCF de Mourg5 (ver codec/mou.py)
+        # igual que en PCF7/2000/2001: se compone el fondo del mod y se encuadra a la ficha, y de
+        # ahí sale la conversión. Sin este paso el fondo elegido no se aplicaba.
+        # `compuesta`: la foto ya con su fondo, si quien llama ya la tiene (quitar el fondo para el
+        # metal cuesta ~0,3 s)
+        comp = compuesta or con_fondo_si_transparente(image_bytes, fondo=fondo)
+        ficha = fuente_de_ficha(comp)
+        comp_mini = comp if (mini_bytes is None or mini_bytes == image_bytes) \
+            else con_fondo_si_transparente(mini_bytes, fondo=fondo)
+        mini = fuente_de_minifoto(comp_mini)
+        return {"big": mou.foto(ficha, BIGFOTO_SIZE, "v56"),
+                "mini": mou.foto(mini, PHOTO_SIZE, "v56")}
     return {"big": _una_foto(image_bytes, BIGFOTO_SIZE, True, fondo),
             "mini": _una_foto(mini_bytes or image_bytes, PHOTO_SIZE, False, fondo)}
 

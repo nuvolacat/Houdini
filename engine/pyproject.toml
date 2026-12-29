@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 include = ["houdini_engine*"]
 
 [tool.setuptools.package-data]
-houdini_engine = ["refdata/*.json"]
+houdini_engine = ["refdata/*.json", "refdata/mou/*.bmp"]
 
 [tool.ruff]
 line-length = 100

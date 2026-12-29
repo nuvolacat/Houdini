@@ -1,0 +1,38 @@
+{
+ "clave": "plantilla",
+ "detectado": {
+  "limite": 30
+ },
+ "casos": [
+  {
+   "valores": {
+    "limite": 45
+   },
+   "cambios": [
+    [
+     310985,
+     1,
+     "2d"
+    ]
+   ]
+  },
+  {
+   "valores": {
+    "limite": 30
+   },
+   "cambios": []
+  },
+  {
+   "valores": {
+    "limite": 99
+   },
+   "cambios": [
+    [
+     310985,
+     1,
+     "63"
+    ]
+   ]
+  }
+ ]
+}

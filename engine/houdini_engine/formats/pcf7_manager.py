@@ -54,8 +54,10 @@ _YEAR_WRITE_IMM = (0xB0F0 + 4, 0xB1D8 + 4, 0x2EB4C5 + 4)
 
 
 def divisiones(manager: bytes | None = None) -> list[tuple[int, str, int, int]]:
-    """Las divisiones (país, etiqueta, offset, plazas) de ESTE ejecutable: las de `DIVISIONS`."""
-    return list(DIVISIONS)
+    """Las divisiones (país, etiqueta, offset, plazas) de ESTE ejecutable: las de `DIVISIONS`, salvo que lleve
+    la Serie A con 20 equipos o la 2.ª B con 2 grupos (`pcf7_estructura`)."""
+    from . import pcf7_estructura as E
+    return E.divisiones(manager, DIVISIONS)
 
 
 def division_map(manager: bytes) -> dict[int, tuple[int, str]]:
@@ -105,14 +107,17 @@ _DIV_ALIASES: dict[tuple[int, str], str] = {
 
 
 def _div_offset(pais: int, label: str, manager: bytes | None = None) -> tuple[int, int] | None:
-    """(offset, plazas) de una división."""
+    """(offset, plazas) de una división. Con `manager`, según su estructura: con la 2.ª B de 2 grupos, «Segunda
+    B · Grupo I/II» son «1ª RFEF · Grupo I/II» (y al revés sin ella); los grupos III y IV ya no existen."""
+    from . import pcf7_estructura as E
     tabla = _DIV_OFFSET if manager is None else {(p, l): (o, n) for p, l, o, n in divisiones(manager)}
     key = (pais, label)
     if key in tabla:
         return tabla[key]
-    alt = _DIV_ALIASES.get(key)
-    if alt is not None and (pais, alt) in tabla:
-        return tabla[(pais, alt)]
+    otros = {**{a: b for a, b in E.ALIAS_RFEF.items()}, **{b: a for a, b in E.ALIAS_RFEF.items()}}
+    for alt in (_DIV_ALIASES.get(key), otros.get(label) if pais == E.ESPANA else None):
+        if alt is not None and (pais, alt) in tabla:
+            return tabla[(pais, alt)]
     return None
 
 
@@ -135,6 +140,9 @@ def set_divisions(manager: bytes, tables: list[tuple[int, str, list[int]]], fili
         off, n = slot
         escribir.append((off, n, codes))
     escribe_divisiones(b, escribir, frozenset(filiales or ()))
+    # Serie A con 20 equipos: su lista nueva va también al calendario, al modo Manager y a la tabla vieja
+    from . import pcf7_estructura as E
+    E.serie_a_sincroniza(b)
     return bytes(b)
 
 
@@ -146,8 +154,9 @@ def set_divisions(manager: bytes, tables: list[tuple[int, str, list[int]]], fili
 # la tabla quedaba con los equipos nuevos y el calendario seguía emparejando a los de 1999-2000:
 # el fixture citaba clubes que ya no jugaban esa liga.
 #
-# La tabla de offsets (`refdata/pcf2001_calendario.json`) no se incluye en este repositorio:
-# si no está, el calendario no se toca.
+# Los offsets (`refdata/pcf2001_calendario.json`) salen del editor de PCF 2001 de la comunidad, incluidos con permiso
+# de su autor, y están VERIFICADOS uno a uno: los 9.124 llevan exactamente el id de la plaza a la que pertenecen
+# (100%, 21-sep-2026). Si el fichero no está, el calendario no se toca.
 #
 # España NO tiene calendario compilado —su liga la sortea el juego al empezar— y no aparece aquí. Argentina sí lo tiene
 # en su Primera (ver `pcf2001_calendario_propio.json`); su Primera B todavía no está mapeada.

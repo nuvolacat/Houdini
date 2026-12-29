@@ -567,8 +567,10 @@ _FDI_PRESETS: dict[str, list] = {}
 # Cada edición trae LAS SUYAS y no se mezclan. Las de PCF7 son sus `Tactics/predef.001..010` pasadas al formato
 # del FDI con `encaje_fdi.predef_pcf7_a_fdi`: al cargarlas el juego obtiene exactamente los mismos puntos que con
 # su botón, y 813 de los 898 equipos de fábrica de PCF 7 Plus llevan una de ellas byte a byte.
-# Las de 2000/2001 no se incluyen en este repositorio: si existe `refdata/pcf2000_fdi_tactics.json` se usa, y si
-# no la lista sale vacía.
+# Las de 2000/2001 (`refdata/pcf2000_fdi_tactics.json`) salen del editor de PCF 2001 de la comunidad, incluidas con
+# permiso de su autor: las lleva como doce ficheros de 1760 B sueltos. Comprobado que NINGUNA de las doce coincide
+# byte a byte con las diez de PCF7 —son dibujos distintos, no las mismas con otro nombre— y que las doce son válidas:
+# 1760 B exactos, coordenadas dentro del campo y el portero en su área. Sin el fichero, la lista sale vacía.
 _FICHERO_PRESETS = {"pcf7": "pcf_fdi_tactics.json", "pcf2000": "pcf2000_fdi_tactics.json"}
 
 

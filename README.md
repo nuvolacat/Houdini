@@ -56,7 +56,7 @@ para modificar sin romper nada.
 | Común | `reglas-de-oro.md`, `escudos.md`, `mod-formato.md` |
 
 El motor de `engine/` corresponde a Houdini 1.26.1228.1925 e incluye los lectores de PCF Selección Española y de
-PC Basket. Las reglas del ejecutable de PCF 7 y de PCF 2001 descritas en la wiki no están en el motor publicado.
+PC Basket, y los ajustes del ejecutable de PCF 7 y de PCF 2001 descritos en la wiki.
 
 ---
 

@@ -11,14 +11,19 @@ cuenta con su respaldo.
 Este repositorio **no contiene ficheros de los juegos** (ejecutables, bases de datos, gráficos ni
 sonido). El motor trabaja sobre la copia del juego que aporte cada usuario. Lo único que incluye son
 tablas técnicas pequeñas en `engine/houdini_engine/refdata/` (paletas, las tácticas predefinidas
-de PCF 7, punteros de equipos y países), necesarias para la interoperabilidad con esos ficheros.
+de PCF 7, 2000 y 2001, punteros de equipos y países, offsets del calendario), necesarias para la
+interoperabilidad con esos ficheros. Las referencias de los tests (`engine/tests/data/`) guardan solo
+offsets y bytes nuevos, nunca los del juego.
 
-Los parches que el motor sabe aplicar al ejecutable del juego tocan solo **reglas de juego**
-(plazas de las divisiones, competiciones, límites de extranjeros, años de nacimiento…).
+Los parches que el motor sabe aplicar al ejecutable del juego son código y offsets: tocan
+**reglas de juego** (plazas de las divisiones, competiciones, límites de extranjeros, años de
+nacimiento…) y arreglan fallos del ejecutable (el bloqueo del sorteo de PCF 7, jugar sin el CD).
+No se distribuye ningún ejecutable, ni original ni modificado: se aplican sobre la copia de cada usuario.
 
 ## Material de terceros
 
-Los avisos de licencia completos del material de PC Basket están en [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Los avisos de licencia completos del material de PC Basket, y la lista del material incluido con permiso de su
+autor, están en [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 - **FUTBOL_RELOAD** (pcnimdock), con licencia LGPL v3: las tablas de colores y el mapa de sprites
   de las camisetas del simulador de PCF 4 (`formats/pcf4_kits.py`), la tabla de países de PCF 4
@@ -41,12 +46,18 @@ Los avisos de licencia completos del material de PC Basket están en [THIRD_PART
   ejecutable de PCF 2001 documentadas en la wiki (plazas y premios europeos por país, fin de temporada antes de la
   Intertoto, dorsales del 1 al 99, cupo de extranjeros por liga y ligas nuevas). La documentación y el código son
   propios; no se incorpora nada del mod.
-- **Editor de PCF 2001**, de **Pablinho**, continuado por **Stojakovic**: el cambio del año de comienzo con la
-  corrección del día de la semana, los comunitarios y cupos por liga y el multiplicador de salarios y cláusulas.
-- **Editor de PCF 7 (v7.6, v7.9 y v7.9.5)**, compartido por la comunidad: los ajustes del `MANAGER.EXE` de PCF 7
-  documentados en la wiki (entre ellos la Serie A con 20 equipos y la 1ª RFEF), comprobados byte a byte.
-- **Escudero PCF** y **Fotero PCF**, de **Mourg5**: el proceso de conversión de escudos y fotos (tamaños, paletas y
-  convenciones) que se describe en la página de escudos.
+- **Editor de PCF 2001**, de **Pablinho**, continuado por **Stojakovic**, incluido con permiso de sus autores: el
+  cambio del año de comienzo con la corrección del día de la semana, la corrección de cierres de `gfxwin.dll`, los
+  comunitarios y cupos por liga y el multiplicador de salarios y cláusulas (`formats/pcf2001_ajustes/`), portados
+  de su código; y de él salen también la tabla del calendario de las ligas extranjeras
+  (`refdata/pcf2001_calendario.json`) y las tácticas predefinidas de PCF 2000/2001 (`refdata/pcf2000_fdi_tactics.json`).
+- **Editor de PCF 7 (v7.6, v7.9 y v7.9.5)**, editor compartido por la comunidad, con permiso de su autor: los ajustes
+  del `MANAGER.EXE` de PCF 7 (`formats/pcf7_ajustes/`) y, de la v7.9, la Serie A con 20 equipos y la 1ª RFEF
+  (`formats/pcf7_estructura.py`, `refdata/pcf7_seriea20.json`, `refdata/pcf7_rfef.json`), portados de su código y
+  comprobados byte a byte.
+- **Escudero PCF** y **Fotero PCF**, de **Mourg5**, incluidos con permiso de su autor: la conversión de escudos y
+  fotos de `codec/mou.py` (su proceso con ImageMagick y su reasignación de paleta, portados línea a línea) y sus
+  ficheros de paleta (`refdata/mou/*.bmp`).
 - **Esquemas de PC Calcio 7+** de **Simone (1Simo1)**, de la comunidad
   [PC Calcio 4 Ever](https://pccalcio4ever.forumcommunity.net/): los esquemas de los ficheros FDI 700,
   PKF y `main.dat` con los que se han contrastado campo a campo los formatos de PCF 7 (PC Calcio 7+ es
@@ -54,8 +65,6 @@ Los avisos de licencia completos del material de PC Basket están en [THIRD_PART
 - **Datos de referencia** (`refdata/`): la numeración de equipos (`community_pointers.json`) es la
   tabla «Punteros Equipos V.2020» de peu7510; países, equipos y tácticas proceden de la base de
   datos de un editor comunitario de PCF 5.0/6.0.
-- Las tablas de tácticas de PCF 2000/2001 y de calendario de PCF 2001, sacadas de un editor de la
-  comunidad, **no se incluyen**. El motor funciona sin ellas.
 
 Si eres autor de alguno de estos trabajos y quieres que se cite de otra forma o que se retire
 algo, abre un issue.
