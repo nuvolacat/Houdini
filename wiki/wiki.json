@@ -1,6 +1,6 @@
 {
-  "titulo": "PCFPLUS · Formatos de PCF",
-  "lema": "Todo lo que sabemos sobre los ficheros de los PCF clásicos, de 3.0 a 2001, en un solo sitio.",
+  "titulo": "Houdini · Formatos de PCF",
+  "lema": "Todo lo que sabemos sobre los ficheros de los juegos clásicos del catálogo de Dinamic Multimedia: PCF de 3.0 a 2001, PCF Selección Española y PC Basket, en un solo sitio.",
   "secciones": [
     {
       "id": "empezar",
@@ -8,6 +8,15 @@
       "intro": "Qué es cada fichero, cómo están hechos por dentro y qué hay que respetar para no romperlos.",
       "paginas": [
         "reglas-de-oro"
+      ]
+    },
+    {
+      "id": "comun",
+      "titulo": "Común a todas las ediciones",
+      "intro": "Escudos en cada juego y el formato del mod que genera el editor.",
+      "paginas": [
+        "escudos",
+        "mod-formato"
       ]
     },
     {
@@ -35,7 +44,8 @@
         "v56-sonido",
         "v56-manager-exe",
         "v56-manager-offsets",
-        "v56-nombres-competiciones"
+        "v56-nombres-competiciones",
+        "v56-pcf6oro-plus"
       ]
     },
     {
@@ -78,7 +88,41 @@
         "fdi-tactica",
         "fdi-imagenes",
         "fdi-sonido",
-        "fdi-manager"
+        "fdi-manager",
+        "fdi-manager-pcf7-reglas",
+        "fdi-manager-2001-reglas",
+        "fdi-2001-ligas-nuevas",
+        "fdi-pcf2000-extension"
+      ]
+    },
+    {
+      "id": "sel",
+      "titulo": "PCF Selección Española",
+      "intro": "Eurocopa '96, Mundial '98, la Era Camacho y Europa 2000: selecciones, convocatorias, seleccionadores y dorsales.",
+      "paginas": [
+        "sel-que-hay",
+        "sel96",
+        "sel98",
+        "sel2000"
+      ]
+    },
+    {
+      "id": "basket",
+      "titulo": "PC Basket",
+      "intro": "PC Basket 4.0 y 4.5, con sus DBC y DGF, y PC Basket 6.0 y 6.5, con el contenedor EQ022022.PKF.",
+      "paginas": [
+        "basket4-que-hay",
+        "basket4-formatos",
+        "basket6-que-hay",
+        "basket6-formatos"
+      ]
+    },
+    {
+      "id": "calcio",
+      "titulo": "PC Calcio (en curso)",
+      "intro": "Las ediciones italianas: lo verificado hasta ahora, en un trabajo que sigue en curso.",
+      "paginas": [
+        "calcio-en-curso"
       ]
     }
   ]

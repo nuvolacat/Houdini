@@ -41,6 +41,12 @@ Es la parte densa. Cada byte es un dato distinto:
 
 Como todos ocupan lo mismo pase lo que pase, **estos campos se pueden cambiar sin ningún riesgo**: no alteran la longitud de nada.
 
+### País y país de nacimiento: el pasaporte
+
+Los jugadores de la liga nacional tienen dos países: el del bloque (posición 9) y el **país de nacimiento**, el byte que va detrás del bloque. Casi siempre coinciden, pero no siempre: en 6.0 Oro son distintos en **189 fichas** (79 en 5.0 Oro, 101 en 6.0), y en casi todas el país del bloque es **España** y el de nacimiento otro —Argentina, Francia, Alemania, Brasil…—.
+
+Es la doble nacionalidad: el país del bloque es **el pasaporte que le da plaza de comunitario** y el de nacimiento, de dónde es. Si traes datos actuales con dos nacionalidades, lo coherente con la base original es poner de país la que es comunitaria **según la lista de entonces** (la Europa de los quince, con Inglaterra, Escocia, Gales e Irlanda del Norte por separado) y dejar la otra de país de nacimiento. Que el juego decide el cupo con el país del bloque y no con el de nacimiento está **sin confirmar** en el ejecutable; es lo que indican los datos. En las ediciones Apertura el país del bloque es el real.
+
 ### La posición en la plantilla
 
 Este byte confunde a mucha gente porque no es lo que parece. **No es la alineación titular en el sentido de un once dibujado**: es el orden del jugador dentro del plantel, y el juego saca de titulares a los once primeros.
@@ -87,7 +93,16 @@ Lo que sí es cierto es que **los jugadores de un mismo club tienden a estar agr
 
 En la 6.0 base la agrupación **prácticamente no existe**. Así que ni siquiera como aproximación sirve: **no hay forma de calcular el rango de punteros de un equipo a partir de su identificador**. Hay que leer los que trae cada ficha.
 
-Para añadir un jugador nuevo, entonces, la única regla segura es **coger un número que no use nadie**.
+Para añadir un jugador nuevo, entonces, la única regla segura es **coger un número que no use nadie**, y además que no pase del tope del juego.
+
+### El tope: 22.060
+
+El campo es de dos bytes, pero **el ejecutable no admite cualquier número**. El mayor puntero de las bases originales es el **22.060** (en 6.0 Oro), y por encima el `manager.exe` se cuelga al cargar los equipos: se comprobó subiendo poco a poco los punteros de un equipo hasta que dejó de arrancar. Así que, contando todas las fichas de todos los equipos, **caben 22.060 jugadores como mucho**. Al ampliar la base con muchos países es el primer límite que se alcanza.
+
+Dos matices más:
+
+- **En 5.0, los punteros por encima de 19.999 no enseñan foto.** Para un jugador nuevo, mejor un hueco por debajo; la franja de 20.000 a 22.060 es el último recurso.
+- **Hay 33 punteros que el juego usa para las selecciones de Europa y América del Desafío**: `10, 12, 20, 31, 34, 144, 1802, 1870, 1872, 1995, 2004, 2685, 2814, 3149, 3371, 3385, 3411, 3612, 4067, 4150, 4302, 4327, 4331, 7278, 8452, 8492, 8577, 8837, 8857, 9911, 14626, 16856, 16875`. El dato no está en la base, pero se ha comprobado contra 6.0 Oro: los 33 existen y son figuras de aquellas selecciones. Si uno de esos punteros queda libre y se lo das a un jugador nuevo, ese jugador acabará en la selección continental del Desafío.
 
 ## ¿Y cuántos jugadores caben?
 
@@ -135,7 +150,7 @@ Si estás mirando el fichero a mano, el truco más rápido es este: **desde dond
 Solo los tienen los clubes de la liga nacional. Van seguidos, cada uno con su longitud por delante, **en este orden exacto**:
 
 1. Lugar de nacimiento
-2. Club de debut
+2. Procedencia (año de llegada)
 3. Internacional
 4. Perfil
 5. Características
@@ -146,6 +161,8 @@ Solo los tienen los clubes de la liga nacional. Van seguidos, cada uno con su lo
 10. Trayectoria
 
 Los que no tienen contenido llevan una `x`; vacíos del todo no valen.
+
+El segundo se ha llamado a menudo «club de debut», pero **no es el club donde debutó**: es el club **del que llegó** y, entre paréntesis, el año de llegada con dos cifras —`Barcelona B (96)`, `Logroñés (94)`—. Si el club es extranjero, lleva detrás el país abreviado: `Parma, ITA (96)`. Lo cumplen tres de cada cuatro fichas de 6.0 Oro (4.309 de 5.849) y dos de cada tres de 5.0.
 
 ### Cómo están escritos por dentro
 

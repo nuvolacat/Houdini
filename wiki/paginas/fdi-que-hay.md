@@ -1,12 +1,12 @@
-# PC Fútbol 7, 2000 y 2001: qué hay dentro
+# PCF 7, 2000 y 2001: qué hay dentro
 
 El mapa de la carpeta del juego en la familia FDI. Qué fichero guarda cada cosa, en qué se parece a 5.0 y 6.0 y qué ha cambiado de sitio.
 
-> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. PC Fútbol es una marca de sus titulares; este proyecto no está afiliado a ellos.
+> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. Los juegos del catálogo de Dinamic Multimedia son marcas de sus titulares; este proyecto no está afiliado a ellos.
 
-Las tres ediciones forman una familia propia. **PC Fútbol 7 es la familia 5.0/6.0 reorganizada**: el mismo cifrado de texto, la misma firma de Dinamic y los mismos códigos de equipo, pero con la base de datos partida en ficheros con índice. **2000 y 2001 son PC Fútbol 7 con retoques**: el mismo contenedor, tres bytes más en el jugador y un cuarto fichero para los estadios. Lo que aprendas en una vale casi entero para las otras dos.
+Las tres ediciones forman una familia propia. **PCF 7 es la familia 5.0/6.0 reorganizada**: el mismo cifrado de texto, la misma firma de Dinamic y los mismos códigos de equipo, pero con la base de datos partida en ficheros con índice. **2000 y 2001 son PCF 7 con retoques**: el mismo contenedor, tres bytes más en el jugador y un cuarto fichero para los estadios. Lo que aprendas en una vale casi entero para las otras dos.
 
-(PC Calcio 7 es la edición italiana de PC Fútbol 7 y usa exactamente el mismo formato.)
+(PC Calcio 7 es la edición italiana de PCF 7 y usa exactamente el mismo formato de datos; su ejecutable es otro: ver [PC Calcio en Houdini](calcio-en-curso.html), en curso.)
 
 ## La base de datos: la carpeta `DBDAT`
 
@@ -19,9 +19,9 @@ En 5.0 y 6.0 todo iba en un único fichero de equipos con los jugadores dentro. 
 | `ENT…022.FDI` | Entrenadores | sí | sí | sí |
 | `EST…022.FDI` | **Estadios**: nombre, medidas, aforo, año | — | sí | sí |
 
-Los números del nombre son la temporada y la edición. En PC Fútbol 7 hay **dos juegos de ficheros**, `98` y `99` (temporadas 98/99 y 99/00); en 2000, `99` en la base y `00` en la extensión, que trae su propio ejecutable. El `022` es el código de la edición española y se repite en otros nombres de fichero.
+Los números del nombre son la temporada y la edición. En PCF 7 hay **dos juegos de ficheros**, `98` y `99` (temporadas 98/99 y 99/00); en 2000, `99` en la base y `00` en la extensión, que trae su propio ejecutable. El `022` es el código de la edición española y se repite en otros nombres de fichero.
 
-**Cuál de los dos juegos usa el juego.** En PC Fútbol 7 el ejecutable apunta a la temporada `99`: sus tablas de división incluyen equipos de 2ªB que solo existen en `EQ99`. Si vas a editar uno, edita ese; si quieres cubrirte, edita los dos igual.
+**Cuál de los dos juegos usa el juego.** En PCF 7 el ejecutable apunta a la temporada `99`: sus tablas de división incluyen equipos de 2ªB que solo existen en `EQ99`. Si vas a editar uno, edita ese; si quieres cubrirte, edita los dos igual.
 
 Cuántos registros trae cada uno, para que sepas si tu lector se ha comido alguno:
 
@@ -42,7 +42,7 @@ Los cuatro tienen la misma estructura de contenedor, explicada en [el contenedor
 | Contenedores de imágenes | Escudos en tres tamaños, fotos de jugador, camisetas, banderas y, nuevo en esta familia, fotos de estadio. En 7 son `.pkf`; en 2000 y 2001, `.pak` |
 | `*.dbc` | La parte de consulta: árbitros, resultados jornada a jornada, historial de cada competición, textos del comentarista |
 | `FECHCONV.22` | Las fechas de partidos de selecciones, que liberan a los jugadores convocados |
-| `TACTICS\PREDEF.001` a `.010` | En PC Fútbol 7, las diez tácticas predefinidas, de 1.848 bytes cada una |
+| `TACTICS\PREDEF.001` a `.010` | En PCF 7, las diez tácticas predefinidas, de 1.848 bytes cada una |
 
 Los `.dbc` son del mismo formato que en 5.0 y 6.0 y alimentan solo la parte de base de datos, no la simulación. **Para cambiar quién juega y cómo, no hace falta tocarlos.**
 

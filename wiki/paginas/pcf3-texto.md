@@ -4,7 +4,7 @@ Cómo están guardados los nombres en las bases `.DBC` de 3.0: un cifrado que de
 
 ## El cifrado
 
-Es una codificación del texto, no una protección. No es el XOR fijo de 5.0 y 6.0. Aquí cada byte se combina con un valor que depende de **la longitud de la cadena** y de **la posición de la letra**:
+Es una codificación del texto. No es el XOR fijo de 5.0 y 6.0. Aquí cada byte se combina con un valor que depende de **la longitud de la cadena** y de **la posición de la letra**:
 
 ```
 claro[i] = cifrado[i] XOR ((0xC0 + longitud + i) AND 0xFF)

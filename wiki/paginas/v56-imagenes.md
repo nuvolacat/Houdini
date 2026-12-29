@@ -63,10 +63,10 @@ Si buscas estas rutas en el ejecutable de 5.0 Oro no las encontrarás enteras, y
 |---|---|---|---|
 | `NANOESC` | Escudo diminuto | **24 × 32** dentro del contenedor | 528 |
 | `MINIESC` | Escudo pequeño | 48 × 64 | 528 |
-| `BIGESC` | Escudo grande | 160 × 194 | 166 |
+| `BIGESC` | Escudo grande | variable (160 × 194 la más común) | 166 |
 | `RIDIESC` | **La camisetita de las clasificaciones** | **17 × 20** | 644 |
 | `MINIFOTO` | Foto de jugador de los listados | 32 × 32 | 2.009 |
-| `BIGARBIT` | Foto de árbitro (solo 6.0) | 80 × 96 | 43 |
+| `BIGARBIT` | Foto de árbitro (6.0 y 5.0; no en 5.0 Oro) | 80 × 96 | 43 en 6.0 · 41 en 5.0 |
 | `BIGFOTO` | Foto de la ficha | 124 × 182 | ver abajo |
 | `MINIENTR` y `BIGENTR` | Fotos de entrenador | 32 × 32 y 124 × 182 | 67 |
 | `BANDERAS` y `MINIBAND` | Banderas de país | 30 × 20 y 14 × 10 | 117 cada uno |
@@ -90,18 +90,19 @@ Fíjate en el salto: las ediciones Oro traen **más del doble**. Y en ningún ca
 
 Tiene sentido — son las imágenes más pesadas del juego y así solo se carga la del equipo que estés mirando. Pero significa que para tocar la foto de un jugador hay que saber **en qué club está**, no solo su identificador.
 
-Un aviso sobre el escudo diminuto: **dentro del contenedor mide 24 de ancho, pero los ficheros sueltos que se dejan en la carpeta son de 25** y el juego acepta los dos. Es una diferencia real, no un error de medida, y explica que circulen las dos cifras.
+Un aviso sobre el escudo diminuto: en las imágenes del juego mide **24 × 32** (526 de 528 en 5.0 Oro; las otras dos, 23 × 31). La cifra de 25 de ancho que también circula viene de ficheros sueltos hechos con herramientas de la comunidad; que el juego los acepte está sin confirmar.
 
-### Dos contenedores que NO llevan BMP
+### Un contenedor que NO lleva BMP
 
-Aquí hay una trampa que hace fallar a cualquier lector que dé por hecho que todo es BMP. **Dos contenedores guardan GIF**, y además con el prefijo `95` en vez de `96`:
+Aquí hay una trampa que hace fallar a cualquier lector que dé por hecho que todo es BMP. **Un contenedor de la base guarda GIF**, y además con el prefijo `95` en vez de `96`:
 
 | Edición | Contenedor | Qué lleva dentro |
 |---|---|---|
-| 6.0 base | `MINIENTR` | `E9500001.GIF` — GIF, prefijo 95 |
 | Apertura 98 | `MINIFOTO` | `J9500001.GIF` — GIF, prefijo 95 |
 
-Son las **únicas dos excepciones** de las ocho bases. En el resto de ediciones esos mismos contenedores llevan BMP con prefijo 96, como todos los demás.
+Es la **única excepción** de las ocho bases. En el resto de ediciones ese mismo contenedor lleva BMP con prefijo 96, como todos los demás.
+
+> **El `MINIENTR` de 6.0 no es una excepción.** Se ha dado por GIF con prefijo 95, y no lo es: **el CD de 6.0 trae dos `MINIENTR.PKF`**. El de la base de datos, el que el juego lee para las fotos de entrenador, es `DBDAT\MINIENTR.PKF` y lleva **50 BMP con prefijo 96** (`E9600004.BMP`…), como en las demás ediciones. El otro, `INFOFUT\MINIENTR.PKF`, es el de Infofútbol: **104 GIF** que mezclan los prefijos 95 y 96. Si cambias las fotos de entrenador en el de Infofútbol, en la ficha del entrenador no se ve nada.
 
 La lección práctica: **no supongas el formato por el nombre del contenedor — míralo**. Los tres primeros bytes te lo dicen: `BM` o `DM` es mapa de bits, `GIF` es GIF. Cuesta una línea y te ahorra el rato de no entender por qué justo esa edición da basura.
 

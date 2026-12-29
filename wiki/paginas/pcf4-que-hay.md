@@ -1,8 +1,8 @@
 # PCF 4.0 y 4.5: qué hay dentro
 
-El mapa de la carpeta del juego en PC Fútbol 4.0 y 4.5: qué guarda cada fichero y cuál te interesa según lo que quieras cambiar. La gran diferencia con 5.0 y 6.0 es que aquí no hay contenedores: casi todo son ficheros sueltos.
+El mapa de la carpeta del juego en PCF 4.0 y 4.5: qué guarda cada fichero y cuál te interesa según lo que quieras cambiar. La gran diferencia con 5.0 y 6.0 es que aquí no hay contenedores: casi todo son ficheros sueltos.
 
-> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. PC Fútbol es una marca de sus titulares; este proyecto no está afiliado a ellos.
+> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. Los juegos del catálogo de Dinamic Multimedia son marcas de sus titulares; este proyecto no está afiliado a ellos.
 
 Las dos versiones comparten formato. El fichero de equipo lleva el mismo número de versión, **400**, en las dos, y el mismo lector abre los de una y otra sin cambiar nada. La 4.5 trae más contenido —más jugadores y, en algunos clubes, **varios entrenadores**—, pero la estructura es la misma.
 
@@ -54,7 +54,7 @@ Un despiste frecuente: cambias el escudo en `MINIESC` y `BIGESC`, entras en un p
 | `RES*.GRC` | Los textos de los menús. Uno por ejecutable |
 | `GRAFICOS\FON_*.BLO` + `MAP_*.BIN` | Los fondos de pantalla, montados a base de baldosas |
 | `GRAFICOS\PALETA.BBM` | La paleta de esos fondos |
-| `PCFTEX4.DAT` `PCFTEX.DAT` `LGR.DAT` | Las pantallas del programa de arranque, con el rótulo «PC FUTBOL 4.0». En la raíz del juego; si no los tienes, cópialos de tu CD del juego |
+| `PCFTEX4.DAT` `PCFTEX.DAT` `LGR.DAT` | Las pantallas del programa de arranque, con el rótulo del juego y su versión. En la raíz del juego; si no los tienes, cópialos de tu CD del juego |
 | `SONIDOS\*.RAW` | Los efectos de sonido |
 
 Todo esto está en [pantallas y sonido](pcf4-pantallas-sonido.html).
@@ -64,6 +64,13 @@ Todo esto está en [pantallas y sonido](pcf4-pantallas-sonido.html).
 En la 4.x no hay un `manager.exe`. El modo manager vive en **`PCMANAG.DAT`**, y el Pro Manager en **`PROMANAG.DAT`**. A pesar de la extensión, **son programas**, no datos, y deciden lo mismo que el ejecutable en 5.0 y 6.0: qué equipos hay en cada división, qué clubes no pueden ascender y cómo se llaman las competiciones.
 
 Es la misma confusión de siempre: añades un equipo a la base y no aparece en la liga. No aparece porque el reparto de divisiones está en `PCMANAG.DAT`, no en los `.DBC`. Ver [el manager](pcf4-manager.html).
+
+## En qué CD está
+
+La 4.x aparece en más CD que el suyo, y no siempre entera:
+
+- **CD de otras tiradas.** Hay CD de 4.0 cuya base no es exactamente la de fábrica (la tirada 4.5, por ejemplo). El formato es el mismo, así que se leen igual; solo cambian los datos. Esos CD traen además **PCF 3.0** al lado.
+- **Los CD de 5.0 Edición de Oro y 6.0 Edición de Oro** llevan también un PCF 4.0, pero **recortado**: sin las fotos de estadio ni los escudos grandes. No es una base completa: para trabajar con 4.0 hace falta su propio CD.
 
 ## Por dónde empezar
 

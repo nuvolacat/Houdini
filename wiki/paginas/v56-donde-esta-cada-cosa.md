@@ -22,14 +22,15 @@
 
 | Quiero cambiar… | Está en |
 |---|---|
-| Escudo | `NANOESC`, `MINIESC`, `RIDIESC`, `BIGESC` — los cuatro tamaños |
+| Escudo | `NANOESC`, `MINIESC` y `BIGESC` |
+| Camisetita de las clasificaciones | `RIDIESC`, que no es un escudo |
 | Foto de jugador | `MINIFOTO` y `BIGFOTO` |
-| Foto de entrenador | `MINIENTR` y `BIGENTR`, numeradas por el entrenador y no por el club |
+| Foto de entrenador | `MINIENTR` y `BIGENTR` de `DBDAT`, numeradas por el entrenador y no por el club. El `MINIENTR` de `INFOFUT` es el de Infofútbol |
 | Bandera de país | `BANDERAS` y `MINIBAND` |
 | Camiseta de la ficha | `CAMISAS` |
 | Foto del estadio | `BIGCAMP`, `estadio` y `fondos` — **tres imágenes distintas** |
 | La camiseta del partido | `DATSIM`, y no son imágenes sino colores |
-| Foto de árbitro | `BIGARBIT` |
+| Foto de árbitro | `BIGARBIT`, en `DBDAT`; no existe en 5.0 Oro |
 
 Todo esto se explica en [escudos, fotos y banderas](v56-imagenes.html), y el atajo que evita abrir los contenedores está ahí también.
 
@@ -40,6 +41,7 @@ Todo esto se explica en [escudos, fotos y banderas](v56-imagenes.html), y el ata
 | Fondos, botones e iconos del menú | `RECURSOS` e `IMG` |
 | Las paletas de color de cada pantalla | `DAT` |
 | Los gráficos de la base de datos | `RC_DBASE` |
+| Los gráficos de Infofútbol | `INFOFUT\INFOGRAF` y `BMP` |
 
 En [las pantallas del juego](v56-pantallas.html) y [los contenedores menos conocidos](v56-otros-contenedores.html).
 
@@ -60,11 +62,13 @@ En [música y sonido](v56-sonido.html).
 | Cuántas divisiones hay y qué equipos las forman | El ejecutable |
 | Quién juega las competiciones europeas | El ejecutable |
 | El año de la temporada | El ejecutable |
+| Si un titular está en su sitio: la moral y la media a ¾ | El ejecutable, con la táctica dibujada |
+| Quién juega la Copa del Rey | El ejecutable: dos listas fijas de huecos |
 | Cuántos extranjeros se pueden alinear | El ejecutable |
 | **El nombre de las competiciones** | El ejecutable, en texto sin cifrar |
 | Los nombres que el juego inventa para la cantera | El contenedor de textos |
 
-En [el ejecutable](v56-manager-exe.html), [renombrar las competiciones](v56-nombres-competiciones.html) y [los nombres que el juego inventa](v56-textos.html).
+En [el ejecutable](v56-manager-exe.html), [la táctica del equipo](v56-entrenador.html), [renombrar las competiciones](v56-nombres-competiciones.html) y [los nombres que el juego inventa](v56-textos.html).
 
 ## Lo que no se puede cambiar
 
@@ -93,5 +97,6 @@ Se dejan escritas porque a alguien le pueden sonar de otras documentaciones, don
 - Los «veintidós bytes sin identificar» de cada registro del índice. Eran, casi todos, **el nombre**.
 - El campo «que siempre vale 1» al final del registro. Es **el número de sección** del contenedor, y es lo que distingue elementos con el mismo nombre.
 - Los «dos bytes que nadie ha identificado» entre el estadio y el nombre largo. Son **el país y la latitud**.
+- El «club de debut» de la ficha del jugador. Es **la procedencia**: el club del que llegó y el año de llegada.
 - El «identificador» de los bloques de nombres. Es **cuánto sitio ocupan los textos**, y hay que recalcularlo al escribir.
 - Cómo se codifica cada posición de las **trayectorias de cámara**. Son tres números decimales: X, Y y altura.

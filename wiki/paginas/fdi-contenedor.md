@@ -1,6 +1,6 @@
 # El contenedor FDI por dentro
 
-Los ficheros de equipos, jugadores, entrenadores y estadios de PC Fútbol 7, 2000 y 2001 usan el mismo contenedor: una cabecera, un índice y los registros uno detrás de otro. Es el formato más cómodo de editar de toda la saga.
+Los ficheros de equipos, jugadores, entrenadores y estadios de PCF 7, 2000 y 2001 usan el mismo contenedor: una cabecera, un índice y los registros uno detrás de otro. Es el formato más cómodo de editar de toda la saga.
 
 ## La estructura
 
@@ -33,7 +33,7 @@ Tres cosas, comprobadas en todos los ficheros de las tres ediciones:
 
 De ahí sale la buena noticia. **Aquí el tamaño no manda** como en 5.0 y 6.0: si un nombre crece, el registro crece, y basta con volver a escribir el índice recalculando las posiciones en orden. Altas y bajas de registros, igual. La regla de oro de no cambiar longitudes sigue valiendo para el ejecutable, pero no para estos ficheros.
 
-La forma segura de editar es siempre la misma: **lee todos los registros, cambia lo que quieras y vuelve a emitir el fichero entero**, índice incluido. Si lo haces sin cambiar nada, tiene que salir idéntico byte a byte; los seis ficheros de PC Fútbol 7 y los ocho de PC Fútbol 2000 lo cumplen con un lector campo a campo.
+La forma segura de editar es siempre la misma: **lee todos los registros, cambia lo que quieras y vuelve a emitir el fichero entero**, índice incluido. Si lo haces sin cambiar nada, tiene que salir idéntico byte a byte; los seis ficheros de PCF 7 y los ocho de PCF 2000 lo cumplen con un lector campo a campo.
 
 ## Lo que llevan todos los registros
 
@@ -41,7 +41,7 @@ Jugadores, equipos y entrenadores empiezan con dos campos de dos bytes que convi
 
 ### La suma de longitudes
 
-El primer campo **no es un dato, es un cálculo**: la suma de la longitud de los textos con nombre propio del registro, **más uno por cada texto**. Se cumple sin una sola excepción en los 41.341 registros de PC Fútbol 7.
+El primer campo **no es un dato, es un cálculo**: la suma de la longitud de los textos con nombre propio del registro, **más uno por cada texto**. Se cumple sin una sola excepción en los 41.341 registros de PCF 7.
 
 | Registro | Textos que entran en la suma |
 |---|---|
@@ -54,7 +54,7 @@ Los diez textos largos de base de datos **no cuentan**. La consecuencia: **si ca
 
 ### La versión
 
-El segundo campo vale **700 en PC Fútbol 7 y 800 en 2000 y 2001**. El juego no lo comprueba: ficheros de PC Fútbol 7 con 800 en todos los equipos cargan igual. Aun así, lo prudente es dejar el valor que traía.
+El segundo campo vale **700 en PCF 7 y 800 en 2000 y 2001**. El juego no lo comprueba: ficheros de PCF 7 con 800 en todos los equipos cargan igual. Aun así, lo prudente es dejar el valor que traía.
 
 Un aviso: la versión **no basta para distinguir 2000 de 2001**, que comparten el 800 y aun así tienen un registro de equipo distinto. Lo explica [la página del equipo](fdi-equipo.html).
 

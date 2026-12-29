@@ -2,7 +2,7 @@
 
 La otra página explica **qué** hay en el ejecutable y **cómo** buscarlo. Esta da las posiciones exactas de los tres ejecutables que están mapeados, para que no tengas que buscarlas.
 
-> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No tocan ninguna protección anticopia y no se distribuye ningún ejecutable modificado.
+> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No se distribuye ningún ejecutable modificado.
 
 ## Antes de nada: identifica tu ejecutable
 
@@ -161,6 +161,17 @@ Cada plaza son **dos bytes**, con el byte bajo primero, y el valor es **el ident
 Una tabla de veinte plazas ocupa cuarenta bytes seguidos desde la posición indicada.
 
 Un valor a cero no siempre significa lo mismo: en una lista de participantes es **una plaza que el juego no usa**; en un cuadro de eliminatorias es **la plaza que ocupará el ganador de la ronda anterior**, y el juego la rellena solo al simular.
+
+### Los bombos de la Copa del Rey: quién la juega lo decide el hueco
+
+Los dos bombos de la Copa del Rey no se calculan a partir de las divisiones: son **listas fijas de identificadores**, y juega la Copa el equipo que ocupe cada uno de esos identificadores, sea quien sea. De fábrica las listas dejan fuera **exactamente a los filiales**:
+
+| Ejecutable | Bombo de 1ª y 2ª | Bombo de 2ªB |
+|---|---|---|
+| 5.0 Edición de Oro | 39 de los 42 clubes: fuera los tres filiales de Segunda | 64 de 80 |
+| 6.0 Edición de Oro | 40 de 42: fuera los dos filiales de Segunda | 64 de 80 |
+
+La consecuencia aparece al recolocar las divisiones. Si un filial acaba en un hueco que está en el bombo, **juega la Copa**; y si un club de verdad acaba en uno de los que faltan, **se queda sin ella**. El ejecutable no comprueba nada. Lo seguro es repartir los equipos de cada división de forma que los filiales ocupen los huecos que no están en el bombo, intercambiándolos **dentro de la misma división o del mismo grupo** para no cambiar a nadie de categoría. Si en una división hay más filiales que huecos fuera del bombo, no hay forma de cuadrarlo sin tocar el ejecutable.
 
 ## Las divisiones no están aquí
 

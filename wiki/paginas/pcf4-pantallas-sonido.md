@@ -85,7 +85,7 @@ Para editar, sustituye los píxeles de un fotograma con sus mismas medidas.
 
 ## Las pantallas del arranque: `PCFTEX4.DAT`, `PCFTEX.DAT`, `LGR.DAT`
 
-Aquí está el rótulo «PC FUTBOL 4.0» del programa de arranque. Están en la raíz del juego; si no los tienes, cópialos de tu CD del juego.
+Aquí está el rótulo del juego, con su versión, que enseña el programa de arranque. Están en la raíz del juego; si no los tienes, cópialos de tu CD del juego.
 
 No usan nada propio de Dinamic: son varias imágenes **IFF ILBM** (el formato de Deluxe Paint) **puestas una detrás de otra**, 110 en total. Cada una es un bloque `FORM` que dice su propio tamaño, así que se recorren en orden sin necesidad de índice. El fichero `.GLL` que las acompaña es una paleta.
 

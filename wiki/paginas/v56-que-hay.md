@@ -2,7 +2,7 @@
 
 El mapa de la carpeta del juego. Qué guarda cada fichero, cuál te interesa según lo que quieras cambiar y cuáles conviene no tocar.
 
-> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. PC Fútbol es una marca de sus titulares; este proyecto no está afiliado a ellos.
+> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. Los juegos del catálogo de Dinamic Multimedia son marcas de sus titulares; este proyecto no está afiliado a ellos.
 
 Las dos versiones comparten formato. **El nombre del fichero no dice de qué versión es**: hay ediciones que se llaman `EQ0…` y por dentro son formato 5.0. Se distingue por el contenido, no por el nombre.
 
@@ -20,7 +20,7 @@ Aquí vive prácticamente todo lo editable.
 | `CAMISAS.PKF` | La camiseta que se ve en la ficha del club |
 | `BIGCAMP.PKF` | Fotos de estadio. **61**, ni una más, en las dos ediciones |
 | `DATSIM.PKF` | Las equipaciones del partido —**1.566** en 5.0 Oro y **1.624** en 6.0 Oro— **y además** unos 45 elementos que no lo son: el balón, el reloj, el cielo y los gráficos del terreno |
-| `BIGARBIT.PKF` | Fotos de árbitro: **43**. Solo en 6.0 |
+| `BIGARBIT.PKF` | Fotos de árbitro: **43** en 6.0 y **41** en 5.0. La Edición de Oro de 5.0 no lo trae |
 | `estadio.pkf` y `fondos.pkf` | Panorámicas de estadio: **20 en cada uno**. Solo en 6.0 |
 | `textos.pkf` | **Los nombres y apellidos que el juego inventa**, por país. Solo en 6.0 |
 | `eqpcplus.pkf` | Un contenedor con **469** equipos en formato DBC. Solo en 6.0 |
@@ -49,6 +49,8 @@ Es la confusión más común: alguien añade equipos a la base y luego no aparec
 ## Lo que no hay que tocar
 
 En 5.0 hay un fichero enorme, `PCF5DAT.PKF`, que ocupa casi 100 MB y no contiene datos editables. No lo toques.
+
+Es **el juego comprimido para su instalador**, en un formato propio que solo abre el instalador de 5.0. Por eso no pasa la prueba del contenedor del final de esta página. El CD de **6.0 Oro** lo lleva también: trae 5.0 dentro, pero comprimido así, y no se puede usar desde ese CD; para trabajar con 5.0 hace falta el CD de 5.0 o de 5.0 Oro. Ese mismo CD de 6.0 Oro, y el de 5.0 Oro, traen además un PCF 4.0 recortado (ver [qué hay en 4.0](pcf4-que-hay.html)).
 
 ## Por dónde empezar
 

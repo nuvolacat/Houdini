@@ -1,6 +1,6 @@
 # Reglas de oro
 
-> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. PC Fútbol es una marca de sus titulares; este proyecto no está afiliado a ellos.
+> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. Los juegos del catálogo de Dinamic Multimedia son marcas de sus titulares; este proyecto no está afiliado a ellos.
 
 Cinco cosas que hay que tener claras antes de tocar un byte. Saltárselas es la causa de casi todos los ficheros rotos.
 

@@ -2,7 +2,7 @@
 
 Qué decide el ejecutable del modo Liga de 3.0 y no está en la base de datos: que solo se juega la Primera División y cuántos extranjeros puedes alinear. Y por qué en esta edición no hay filiales que no puedan ascender.
 
-> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No tocan ninguna protección anticopia y no se distribuye ningún ejecutable modificado.
+> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No se distribuye ningún ejecutable modificado.
 
 ## Dos programas, dos papeles
 

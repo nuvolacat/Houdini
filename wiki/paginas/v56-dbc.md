@@ -59,7 +59,7 @@ La lectura práctica: la identidad del equipo se la da el **nombre del fichero**
 
 ## El error que arruina más DBC
 
-Los clubes de la liga nacional guardan, por cada jugador, **diez textos de base de datos** — lugar de nacimiento, club de debut, perfil, características, palmarés y demás; la lista completa y en orden está en [la ficha de un jugador](v56-ficha-jugador.html).
+Los clubes de la liga nacional guardan, por cada jugador, **diez textos de base de datos** — lugar de nacimiento, procedencia, perfil, características, palmarés y demás; la lista completa y en orden está en [la ficha de un jugador](v56-ficha-jugador.html).
 
 **Esos textos son alrededor del ochenta y cinco por ciento del tamaño del fichero.** Es tentador omitirlos porque no se ven en el simulador, y es exactamente lo que rompe el juego al crear la liga: espera encontrarlos.
 

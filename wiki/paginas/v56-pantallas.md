@@ -79,3 +79,16 @@ El corte está en **veinte caracteres**, que es lo que ocupa el nombre en el ín
 ## No están en el disco duro
 
 Como la música: estos tres ficheros **viven en el CD**, no en la instalación. Hay que copiarlos de tu CD del juego antes de poder trabajar con ellos.
+
+## Los gráficos de Infofútbol
+
+Infofútbol, la enciclopedia del CD, tiene sus propios contenedores, con la misma estructura que los de arriba:
+
+| Fichero | Dónde está | Qué guarda | Elementos |
+|---|---|---|---|
+| `INFOGRAF.PKF` | `INFOFUT\` | Los gráficos: mapas de países y regiones (`AFGANIST.GIF`, `ALASKA.GIF`…) | 925 en 5.0 · 936 en 5.0 Oro · 950 en 6.0 y 6.0 Oro |
+| `BMP.PKF` | `INFOSURF\` en 5.0 Oro y 6.0; en la raíz en 5.0 | Los fondos y botones del navegador | 63 |
+
+`INFOGRAF` es casi todo GIF —en 6.0 hay además un JPEG—, y `BMP.PKF` son 63 mapas de bits. Como las pantallas, **se quedan en el CD**: el instalador no los copia al disco duro. Y al devolverlos cambiados tienen que ir a su carpeta (`INFOFUT\` o `INFOSURF\`), no a la principal.
+
+PCF 7 trae los dos en `INFOFUT\`: `INFOGRAF.PKF` con 970 elementos y `BMP.PKF` con 63.

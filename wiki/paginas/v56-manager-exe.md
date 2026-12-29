@@ -2,7 +2,7 @@
 
 Aquí está la respuesta a la pregunta que más se repite: *«he añadido equipos a la base y no salen en la liga»*. No salen porque **la composición de las competiciones no vive en los datos, vive en el programa**.
 
-> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No tocan ninguna protección anticopia y no se distribuye ningún ejecutable modificado.
+> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No se distribuye ningún ejecutable modificado.
 
 Es un cambio de mentalidad importante. La base de datos dice **qué equipos existen y cómo son**. El ejecutable dice **qué se juega, quién lo juega y con cuántos**.
 
@@ -39,6 +39,31 @@ Y en otras ediciones estas listas **no son tablas de datos sino instrucciones de
 El rótulo de la temporada. Parece trivial y tiene su miga: el año aparece en muchos sitios del programa y **algunos de esos bytes no son el año sino parte de una instrucción**. Cambiarlos a bulto cuelga el juego.
 
 Además, pasar de 1999 tiene un efecto secundario propio: estos juegos son de los noventa y hay sitios donde el año se guarda con dos cifras.
+
+Un caso real de número que parece un año y no lo es: en el ejecutable de **5.0 Edición de Oro**, en `0x00EB33`, está la instrucción `89 94 24 CC 07 00 00`. Ese `07CC` vale 1996, el año de la base, pero es **una posición de la pila**, no un año. Si se desplaza con los demás años, lo que cambia es el código: hay que excluirlo. En 6.0 Oro no hay ningún caso así.
+
+### El día de la semana: mejor no tocarlo
+
+El calendario son **fechas fijas** (día y mes) de la temporada de fábrica. Al cambiar el año, esas fechas caen en otros días de la semana, y el juego decide con ese día cuándo se juega cada cosa.
+
+El día lo calculan **dos funciones gemelas** con la congruencia de Zeller: una para el nombre del día y otra para los desempates, las promociones y la pantalla del calendario. Se reconocen por esta secuencia, que lee el año de la fecha:
+
+```
+0F BF 36 | 0F BF 3F           movsx con el año de la fecha
+83 F8 03                      ¿el mes es menor que 3?
+7D 06 83 C0 0D 4E|4F EB 01 40
+```
+
+En unas compilaciones hay en medio 56 bytes de siete `mov` que no afectan a la cuenta. Están aquí:
+
+| Ejecutable | Tamaño | Primera | Segunda |
+|---|---|---|---|
+| 5.0 | 2.507.264 | `0x1DA475` | `0x1DA535` |
+| 5.0 Edición de Oro | 2.461.184 | `0x12455B` | `0x12462B` |
+| 6.0 | 2.617.344 | `0x1915EB` | `0x1916BB` |
+| 6.0 Edición de Oro | 2.662.400 | `0x184834` | `0x1848C4` |
+
+Se pueden reescribir en su sitio para que sumen unos años antes de calcular, y así cada fecha vuelve a su día. **Pero no se recomienda**: en 6.0 Oro, un ejecutable con las dos funciones reescritas arrancaba con la pantalla de inicio y las siguientes con **los colores revueltos**. Con el año cambiado y las dos funciones de fábrica, el juego va bien; lo único que pasa es que algunos partidos caen en otro día de la semana.
 
 ### Los límites del juego
 
@@ -149,7 +174,7 @@ Por el **tamaño exacto del fichero**. Es lo que distingue una compilación de o
 
 | Tamaño en bytes | Qué es | ¿Mapeado? |
 |---|---|---|
-| 2.461.184 | Manager base de 5.0 y 6.0 (96/97) | Sí |
+| 2.461.184 | 5.0 Edición de Oro (96/97) | Sí |
 | 2.507.264 | 5.0 base | Parcial |
 | 2.617.344 | 6.0 base | No |
 | 2.630.144 | 6.0, primera extensión (97/98) | Sí |

@@ -46,7 +46,7 @@ Si cambias una ficha de corta a completa, **tienes que añadirle todos esos camp
 
 ## Los tres bytes nuevos de 2000 y 2001
 
-Van **entre el puesto y el día de nacimiento**. Son la diferencia entera entre el jugador de 7 y el de 2000: con un lector de PC Fútbol 7, a partir de ahí todo sale corrido tres bytes y ya nada cuadra.
+Van **entre el puesto y el día de nacimiento**. Son la diferencia entera entre el jugador de 7 y el de 2000: con un lector de PCF 7, a partir de ahí todo sale corrido tres bytes y ya nada cuadra.
 
 - **Tipo de pelo** y **vello facial** dibujan el avatar. Los valores de fábrica más habituales son `3` y `1`. Un `0` no es «sin pelo»: **el pelo sale verde**. Si creas fichas nuevas, no los dejes a cero.
 - **Nacionalizado** marca al jugador que cuenta como nacional aunque su país sea otro. Los valores exactos que acepta el juego están **sin confirmar**.
@@ -82,6 +82,8 @@ El orden de las diez primeras es **el de 6.0**: remate antes que regate. Si trae
 
 **El pie bueno no es una media**: es `0` diestro, `1` zurdo o `2` ambidiestro. En la base de fábrica, el 93 % son diestros.
 
+Las demás van de **0 a 99**. Lo mismo para los campos de un byte de la ficha: dorsal, altura y peso admiten como mucho **255**, y un valor mayor no da error, se enrolla (una altura de 300 se guarda como 44).
+
 Las cinco de balón parado van de 0 a 99 como las demás. Si no tienes datos para ellas, salen muy parecidas al **tiro** (penaltis y faltas) y a la media entre tiro y pase (córners): en la base original la correlación ronda el 0,8.
 
 ## Los siete textos de base de datos
@@ -104,9 +106,11 @@ Con la ciudad, la procedencia y las internacionalidades, son **los mismos diez t
 
 **La foto.** Va por el código del jugador, con cinco cifras en el nombre del fichero. Por eso el campo «foto» de la ficha tiene que ser igual al código: si creas un jugador, ponlos iguales.
 
+Ojo con el ancho: el código va en **cuatro bytes** en la lista del equipo, pero el campo «foto» de la ficha es de **dos**. Un código por encima de 65.535 se guarda en la foto dando la vuelta —el 65.541 queda como 5— y el jugador enseña la cara de otro. Si los códigos nuevos llegan a ese tope, reutiliza los huecos que hayan dejado fichas borradas en vez de seguir sumando.
+
 ## Cuántos jugadores caben
 
-**El formato no fija un máximo por equipo**: lo fija el ancho del contador en el registro del club. Es un byte en 7 y en 2000 (hasta 255) y dos bytes en 2001. Las bases de fábrica lo aprovechan: hay equipos de **49 y 50** en PC Fútbol 7, de **55** en 2000 y uno de **463** en 2001, todos selecciones juveniles. Lo que sí pide el juego, como siempre, es un mínimo de once con al menos un portero.
+**El formato no fija un máximo por equipo**: lo fija el ancho del contador en el registro del club. Es un byte en 7 y en 2000 (hasta 255) y dos bytes en 2001. Las bases de fábrica lo aprovechan: hay equipos de **49 y 50** en PCF 7, de **55** en 2000 y uno de **463** en 2001, todos selecciones juveniles. Lo que sí pide el juego, como siempre, es un mínimo de once con al menos un portero.
 
 ## El entrenador
 

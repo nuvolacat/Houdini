@@ -129,7 +129,7 @@ Dos avisos para quien escriba un lector:
 - **Ese relleno de unos 270 bytes da falsos positivos** si buscas el bloque de medias del jugador anterior hacia atrás. Para saber dónde acaba el último club, busca su bloque de medias **hacia delante** desde su nombre, exigiendo que sea el último de la plantilla.
 - **No trates a las Estrellas como un club.** Si tu herramienta sustituye plantillas por la de un club real, déjalas fuera: no tienen cabecera de club y escribir encima las destruye.
 
-El mismo tipo de equipo, con una cabecera muy parecida, está documentado por pcnimdock en FUTBOL_RELOAD para PC Fútbol 4.5.
+El mismo tipo de equipo, con una cabecera muy parecida, está documentado por pcnimdock en FUTBOL_RELOAD para PCF 4.5.
 
 ## La cola del bloque
 

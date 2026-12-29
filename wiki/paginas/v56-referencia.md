@@ -174,7 +174,7 @@ Mucho más corto. Se salta todo el bloque de datos de club.
 ### Los diez textos, en orden
 
 1. Lugar de nacimiento
-2. Club de debut
+2. Procedencia: el club del que llegó y el año, `Barcelona B (96)`
 3. Internacional
 4. Perfil
 5. Características

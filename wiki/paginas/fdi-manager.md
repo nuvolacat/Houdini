@@ -2,19 +2,22 @@
 
 Qué equipos forman cada división, quién juega cada copa, en qué año empieza la temporada y los topes del juego: todo eso está en `MANAGER.EXE`, no en la base de datos. Aquí están las tablas localizadas en los tres ejecutables y las reglas para cambiarlas sin colgar el juego.
 
-> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No tocan ninguna protección anticopia y no se distribuye ningún ejecutable modificado.
+> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No se distribuye ningún ejecutable modificado.
 
 ## Antes de nada: identifica tu ejecutable
 
-**Por su tamaño en bytes.** Las posiciones de esta página solo valen para estos tres; en cualquier otro, búscalas primero.
+**Por su tamaño en bytes.** Las posiciones de esta página solo valen para estos cuatro; en cualquier otro, búscalas primero.
 
 | Tamaño | Edición |
 |---|---|
-| 4.939.776 | PC Fútbol 7 |
-| 5.115.904 | PC Fútbol 2000 |
-| 7.991.296 | PC Fútbol 2001 |
+| 4.939.776 | PCF 7 |
+| 5.115.904 | PCF 2000 |
+| 7.991.296 | PCF 2001 |
+| 5.591.040 | PCF 2000 con la Extensión (`Extension\MANAGER.EXE`) |
 
-Los tres son ejecutables de Windows **planos**: la posición en el fichero coincide con la dirección en memoria menos `0x400000`. Todas las posiciones de esta página son **posiciones en el fichero**.
+Con la Extensión instalada, PCF 2000 arranca `Extension\MANAGER.EXE` y no el de la raíz; sus posiciones están en [PCF 2000 con la Extensión](fdi-pcf2000-extension.html).
+
+Los cuatro son ejecutables de Windows **planos**: la posición en el fichero coincide con la dirección en memoria menos `0x400000`. Todas las posiciones de esta página son **posiciones en el fichero**.
 
 Y las reglas de siempre, sin excepción: **solo se sustituye, nunca se añade ni se quita**, y antes de escribir en una plaza **lee lo que hay** y comprueba que es un código de equipo con sentido.
 
@@ -40,9 +43,9 @@ Lo seguro: antes de escribir, **busca en todo el ejecutable la secuencia origina
 
 ### Los calendarios
 
-**La liga española no tiene calendario en el ejecutable**: el juego lo sortea al empezar. Por eso recolocar Primera, Segunda o 2ªB no exige tocar nada más. Los calendarios de las ligas extranjeras sí están dentro, y no como tabla sino **como código**: instrucciones que escriben cada partido con los códigos de los equipos dentro. No se documentan aquí.
+**La liga española no tiene calendario en el ejecutable**: el juego lo sortea al empezar. Por eso recolocar Primera, Segunda o 2ªB no exige tocar nada más. Los calendarios de las ligas extranjeras sí están dentro, y no como tabla sino **como código**: instrucciones que escriben cada partido con los códigos de los equipos dentro. Los de 2001 están mapeados en [Reglas del ejecutable de PCF 2001](fdi-manager-2001-reglas.html).
 
-## PC Fútbol 7
+## PCF 7
 
 ### Divisiones
 
@@ -81,7 +84,7 @@ Justo detrás de Primera, en `0x49F080`, están los cuatro recién ascendidos.
 
 Las tablas de copas y trofeos fueron documentadas por josewolf22; aquí están comprobadas una a una contra el ejecutable.
 
-Dos más están localizadas pero **sin mapear a propósito**, porque no se entienden del todo: la Copa de la Liga inglesa (`CCCUP`, en `0x49D2D4`, cien plazas con clubes repetidos) y la Copa de Italia (`CITALIA`, en `0x49E170`, tres bloques con repetidos).
+Dos más no se editan plaza a plaza, porque su reparto por rondas no se entiende del todo: la Copa de la Liga inglesa (`CCCUP`, en `0x49D2D4`, cien plazas con clubes repetidos) y la Copa de Italia (`CITALIA`, en `0x49E170`, 122 plazas en tres bloques). Al recolocar divisiones se traducen club a club: cada club de fábrica se cambia por el que ocupa hoy su plaza de liga, y la copa conserva su forma.
 
 ### Los participantes europeos
 
@@ -91,16 +94,15 @@ La lista que el juego usa de verdad **se construye al vuelo** con 34 instruccion
 
 `0x1C4AA8` `0x1C4AC2` `0x1C4ADC` `0x1C4AF6` `0x1C4B10` `0x1C4B2A` `0x1C4B44` `0x1C4B61` `0x1C4B7B` `0x1C4B95` `0x1C4BAF` `0x1C4BC9` `0x1C4BE3` `0x1C4BFD` `0x1C4C17` `0x1C4C34` `0x1C4C4E` `0x1C4C70` `0x1C4D01` `0x1C4D1B` `0x1C4D35` `0x1C4D4F` `0x1C4D69` `0x1C4D83` `0x1C4D9D` `0x1C4DBA` `0x1C4DD4` `0x1C4DEE` `0x1C4E08` `0x1C4E22` `0x1C4E3C` `0x1C4E56` `0x1C4E70` `0x1C4E95`
 
+Esas 34 son la Copa de Europa. Los de la UEFA de la primera temporada salen de otra lista compilada, de 80 plazas: el código de cada equipo está en `0x1CD72B` y cada 12 bytes (39 plazas), en `0x1CD8FF` (una), en `0x1CD913` y cada 12 (24 plazas) y en `0x1CDA36` y cada 15 (16 plazas). Al acabar esa temporada, el juego la rehace con las clasificaciones.
+
 ### El año de la temporada
 
-PC Fútbol 7 guarda la fecha de inicio de temporada en una variable propia: el año en dos bytes, en la dirección de memoria `0x8C8B5C`, y detrás el día y el mes. De fábrica, el 23 de agosto de 1999. Cambiar el año exige **cuatro cosas a la vez**; ninguna basta sola:
+El año de comienzo (1999 de fábrica) está escrito en **1.160 constantes** de 16 bits repartidas por el código, y se cambian todas a la vez. El método antiguo, que solo tocaba las trece instrucciones de la variable de la fecha (la dirección de memoria `0x8C8B5C`, buscando `5C 8B 8C 00 CF 07`), arranca la partida pero cuelga la simulación. El detalle está en [Reglas del MANAGER.EXE de PCF 7](fdi-manager-pcf7-reglas.html).
 
-1. **Todas las instrucciones que escriben o comparan esa fecha con 1999.** Se encuentran buscando los bytes `5C 8B 8C 00 CF 07` (la dirección y el 1999); hay trece, y en cada una se cambian los dos últimos bytes por el año nuevo. Si dejas los comparadores, el juego te devuelve al menú al empezar la temporada.
-2. **Dos instrucciones que recargan la fecha de la partida guardada** (`89 0D 5C 8B 8C 00`, en `0xAAB2` y `0xAEC0`), que se anulan con seis `90`. Si no, el año vuelve a 1999.
-3. **El día y el mes de partida nueva**: en `0xB1C1` y `0x2EB4C0` hay un `B0 01` (que pone el 1 de enero); cambiado a `B0 08` arranca el 8 de agosto.
-4. **El rango de años de nacimiento**: el juego solo acepta nacidos entre 1900 y 2000. Los bytes `6C 07 00 00 76 08 81 FD D0 07 00 00`, cambiados a `01 00 00 00 76 08 81 FD FF FF 00 00`, abren el rango y los nacidos en 2000 o después calculan su edad con normalidad.
+Aparte va **el rango de años de nacimiento**: el juego solo acepta nacidos entre 1900 y 2000. Los bytes `6C 07 00 00 76 08 81 FD D0 07 00 00`, cambiados a `01 00 00 00 76 08 81 FD FF FF 00 00`, abren el rango y los nacidos en 2000 o después calculan su edad con normalidad.
 
-Con eso, y marcando el envejecimiento de los jugadores al crear la partida, las edades salen de las fechas de nacimiento reales. El rótulo `TEMPORADA 97/98` es otra cosa: un texto en `0x43E2A8` que se cambia aparte, sin pasarse de su longitud.
+El rótulo `TEMPORADA 97/98` es otra cosa: un texto en `0x43E2A8` que se cambia aparte, sin pasarse de su longitud.
 
 ### Los topes
 
@@ -111,11 +113,7 @@ Con eso, y marcando el envejecimiento de los jugadores al crear la partida, las 
 
 Las ofertas tienen **dos comprobaciones y el número del aviso**: cambia las cuatro posiciones o el tope seguirá aplicándose por un lado.
 
-**Los extracomunitarios** son más delicados. El cupo no es un número suelto: cada competición pregunta su tope a una función diminuta, `mov eax, N` seguido de `ret`, y el mismo número vale para fichar y para alinear. Hay dos cupos según la competición: **4**, con la función en `0x1A5DC0`, y **3**, en `0x158480`. Van por separado: si subes uno y no el otro, en algunas competiciones seguirás topado.
-
-Lo que no hay que hacer es cambiar la `N` de esa función: el compilador **reutiliza la misma función para todo el que devuelve ese número**, y la del 3 la comparten 107 tablas de las que solo 49 son del cupo. Cambiarla altera cosas que no tienen nada que ver; en PC Fútbol 7, la pantalla de elegir equipo llega a pintar grupos de 2ªB de más.
-
-Lo limpio: detrás de la función hay diez bytes de relleno (`90`). Escribe ahí, ocho bytes después de su inicio, **una copia propia** con tu número, y haz que apunten a la copia **solo las entradas de las tablas del cupo**: las que tienen al lado la función que devuelve el texto del aviso de extracomunitarios. Para volver a fábrica, devuelves esas entradas a la original y el ejecutable queda idéntico.
+**Los extracomunitarios** van por competición: cada una tiene en su tabla de métodos una función que da el máximo en la plantilla y otra que da el de alineados, con sus avisos; en Primera, de fábrica, son 6 y 4. No se cambia el número dentro de la función, que el compilador comparte con cosas que no tienen nada que ver, sino el puntero de cada competición, hacia una copia propia escrita en un hueco libre. Para volver a fábrica, se devuelven los punteros y el ejecutable queda idéntico. El detalle está en [Reglas del MANAGER.EXE de PCF 7](fdi-manager-pcf7-reglas.html).
 
 ### Los continentes
 
@@ -138,7 +136,9 @@ Comprobado contra el ejecutable (también lo recoge el editor EPCF7). No toques 
 
 Van **en claro**, en latin-1, terminados en cero y con ceros de relleno: los largos (`PRIMERA DIVISIÓN`, `COPA DEL REY`, `SUPERCOPA DE EUROPA`…) y las siglas (`Primera`, `Premier`, `2B I`…). Se pueden cambiar en el sitio: el hueco es la longitud original más los ceros que la siguen, dejando siempre uno al final. Los nombres aparecen también dentro de frases de ayuda; si las cambias, que la frase entera siga cabiendo en su hueco. Que el juego muestre bien los nombres cambiados está **sin confirmar**.
 
-## PC Fútbol 2000
+## PCF 2000
+
+Las posiciones de esta sección son las del `manager.exe` de la raíz, el del CD original. Con la Extensión, el juego arranca otro ejecutable: ver [PCF 2000 con la Extensión](fdi-pcf2000-extension.html).
 
 ### Divisiones
 
@@ -156,7 +156,7 @@ Van **en claro**, en latin-1, terminados en cero y con ceros de relleno: los lar
 
 Dos trampas en España. **La tabla que hay en `0x4AC3C8` no es Primera**: es la Copa del Rey, con los mismos veinte clubes en otro orden (las dos plazas de delante son los finalistas del año anterior). Leerla parece funcionar; escribir en ella recoloca la copa. Y **Segunda tiene otra tabla en `0x4AC3F0`**, la de clasificación, a la que le falta un equipo: la buena es la de `0x4AC880`.
 
-PC Fútbol 2000 **no tiene Tercera**. **Argentina también es jugable** —con tres divisiones—, pero sus tablas no están localizadas: no cambies su número de equipos.
+PCF 2000 **no tiene Tercera**. **Argentina también es jugable** —con tres divisiones—, pero sus tablas no están localizadas: no cambies su número de equipos.
 
 Francia y Alemania tienen cada una una tabla gemela de su primera división (`0x4AE11C` y `0x4AE5AC`), que por analogía con 7 y 2001 serían las copas nacionales. **Sin confirmar**, así que no están mapeadas.
 
@@ -170,7 +170,7 @@ Francia y Alemania tienen cada una una tabla gemela de su primera división (`0x
 
 Los extracomunitarios, con el mismo método que en 7.
 
-## PC Fútbol 2001
+## PCF 2001
 
 ### Divisiones
 
@@ -222,7 +222,7 @@ Aquí las plazas no siempre son seguidas: algunas copas van en bloques por ronda
 
 La Copa de Italia está **dos veces** y no se sabe cuál lee el juego: escribe en las dos.
 
-Los trofeos de verano son doce: los siete de PC Fútbol 7 más el Ciutat de Barcelona, el Ciudad de Vigo, el de La Línea, el Villa de Gijón y el Villa de Madrid. Sus participantes son **invitados**, no una división, y el anfitrión no figura en la tabla.
+Los trofeos de verano son doce: los siete de PCF 7 más el Ciutat de Barcelona, el Ciudad de Vigo, el de La Línea, el Villa de Gijón y el Villa de Madrid. Sus participantes son **invitados**, no una división, y el anfitrión no figura en la tabla.
 
 Las plazas de cada país en la Copa de Europa y la UEFA son códigos dentro de instrucciones, como los europeos de 7:
 
@@ -240,7 +240,11 @@ Si usas posiciones publicadas por herramientas antiguas, comprueba si cuentan de
 
 ### Topes
 
-En 2001 no hay un tope único de ofertas, sino una cascada de comparaciones; mientras no se entienda, **no está mapeado**.
+En 2001 no hay un tope único de ofertas, sino una cascada de comparaciones; mientras no se entienda, **no está mapeado**. Los cupos de extracomunitarios, en cambio, sí lo están: van por liga, en las tablas de métodos de sus clases.
+
+### Reglas del ejecutable y ligas nuevas
+
+El año de comienzo y el día de la semana, las fechas de la Copa de la Liga, los calendarios compilados de la Serie C1 y de la Primera argentina, los dorsales hasta el 99, los comunitarios y los cupos por liga, los salarios, las plazas y los premios europeos y la corrección de `gfxwin.dll` están en [Reglas del ejecutable de PCF 2001](fdi-manager-2001-reglas.html). Cómo se añade una liga copiando otra, con Rusia como prueba, está en [Ligas nuevas en PCF 2001](fdi-2001-ligas-nuevas.html).
 
 ## 2000 y 2001: economía y fechas
 
@@ -248,8 +252,8 @@ Los dos ejecutables comparten la misma estructura para los precios y el merchand
 
 | Bloque | 2000 | 2001 | Qué es |
 |---|---|---|---|
-| Precios | `0x43F050` | `0x673B4C` | 16 valores: entrada y abono, máximo y mínimo, para grada, tribuna, palco y VIP |
-| Merchandising | `0x433CAC` | `0x673034` | 12 productos: precio mínimo (+0), precio máximo (+48), salto de precio (+120), nivel de ventas (+168), autofabricación (+228); en +96, un máximo de fábrica para 6 de ellos |
+| Precios | `0x43F050` (con la Extensión, `0x49F974`) | `0x673B4C` | 16 valores: entrada y abono, máximo y mínimo, para grada, tribuna, palco y VIP |
+| Merchandising | `0x433CAC` (con la Extensión, `0x49EE64`) | `0x673034` | 12 productos: precio mínimo (+0), precio máximo (+48), salto de precio (+120), nivel de ventas (+168), autofabricación (+228); en +96, un máximo de fábrica para 6 de ellos |
 
 El orden de los precios: las cuatro entradas máximas, las cuatro mínimas, los cuatro abonos máximos y los cuatro mínimos, siempre grada, tribuna, palco, VIP.
 

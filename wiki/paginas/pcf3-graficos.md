@@ -29,7 +29,7 @@ El `04` de la cabecera son los cuatro planos: cuatro bits por píxel, de ahí lo
 
 Lo bueno de este formato es que **cada imagen lleva su propia paleta**. No hay una paleta común que respetar: cada escudo y cada cara tiene sus 16 colores.
 
-Es el mismo formato de imagen que usa PC Fútbol 4.0 en sus fotos grandes y escudos grandes.
+Es el mismo formato de imagen que usa PCF 4.0 en sus fotos grandes y escudos grandes.
 
 ### El grupo de gráficos de un club
 

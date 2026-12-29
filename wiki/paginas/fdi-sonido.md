@@ -1,8 +1,8 @@
 # El sonido en 7, 2000 y 2001
 
-PC Fútbol 7 sigue el esquema de 6.0: sonidos sueltos, comentarios en contenedores PKF y música de tracker. 2000 y 2001 lo cambian todo por un contenedor sin índice, con comentarios comprimidos y música en MIDI o MP3.
+PCF 7 sigue el esquema de 6.0: sonidos sueltos, comentarios en contenedores PKF y música de tracker. 2000 y 2001 lo cambian todo por un contenedor sin índice, con comentarios comprimidos y música en MIDI o MP3.
 
-## PC Fútbol 7
+## PCF 7
 
 ### Los sonidos de la interfaz: `SONIDOS\`
 
@@ -43,7 +43,7 @@ Para meter un sonido de **otro tamaño** hay que recolocar todo lo que va detrá
 
 El texto que acompaña a los comentarios no está aquí: va en los `ROBIN*.DBC` de `DBDAT`.
 
-## PC Fútbol 2000 y 2001
+## PCF 2000 y 2001
 
 ### El contenedor de `SFX\`
 

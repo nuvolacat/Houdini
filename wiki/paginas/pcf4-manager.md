@@ -2,7 +2,7 @@
 
 Qué decide `PCMANAG.DAT` y no está en los ficheros de equipo: qué clubes juegan cada división, cuáles no pueden ascender y cómo se llaman las competiciones. Todo se cambia sustituyendo bytes en el sitio, sin alterar el tamaño.
 
-> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No tocan ninguna protección anticopia y no se distribuye ningún ejecutable modificado.
+> Los cambios de esta página modifican reglas de juego en el ejecutable de tu propia copia. No se distribuye ningún ejecutable modificado.
 
 ## Son programas, no datos
 

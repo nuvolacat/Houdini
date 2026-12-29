@@ -1,8 +1,8 @@
 # PCF 3.0: qué hay dentro
 
-El mapa de la carpeta de PC Fútbol 3.0, la edición de DOS de la temporada 94-95. Qué guarda cada fichero, cuál te interesa según lo que quieras cambiar y qué no se sabe todavía abrir.
+El mapa de la carpeta de PCF 3.0, la edición de DOS de la temporada 94-95. Qué guarda cada fichero, cuál te interesa según lo que quieras cambiar y qué no se sabe todavía abrir.
 
-> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. PC Fútbol es una marca de sus titulares; este proyecto no está afiliado a ellos.
+> Documentación hecha por la comunidad con fines de interoperabilidad y modding. Trabaja siempre sobre tu propia copia del juego. Los juegos del catálogo de Dinamic Multimedia son marcas de sus titulares; este proyecto no está afiliado a ellos.
 
 Lo primero que hay que tener claro: **3.0 no es un 5.0 antiguo**. Conserva la firma de Dinamic, pero el formato es otro y más viejo. No hay `EQUIPOS.PKF` ni contenedores PKF; nada de lo que sepas de 5.0 y 6.0 se puede aplicar a ciegas aquí. Ni siquiera el cifrado del texto es el mismo.
 
@@ -62,6 +62,10 @@ Todo esto está en [gráficos y sonido](pcf3-graficos.html).
 | `MANAGER.DAT` `HISTORIA.DAT` | Ejecutables de DOS con un empaquetado propio. Sin documentar |
 
 Hay un dato de los ejecutables que lo cambia todo: **el manager de 3.0 solo juega la Primera División**. Los equipos de Segunda están en la base y los ves en sus fichas, pero no hay forma de jugar con ellos. Por eso en esta edición no hay ascensos, ni descensos, ni filiales que no puedan subir. Lo explica [la página del manager](pcf3-manager.html).
+
+## En qué CD está
+
+3.0 no solo está en su CD: **viene también al lado de otros juegos**, en los CD de 4.0 —también en los de otras tiradas— y en las Ediciones de Oro.
 
 ## Por dónde empezar
 

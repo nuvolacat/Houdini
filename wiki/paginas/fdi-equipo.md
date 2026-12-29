@@ -2,7 +2,7 @@
 
 El club guarda sus datos, su historial de liga, su palmarés de copas, su táctica y la lista de punteros de su plantilla. En 2000 y 2001 el estadio se va a un fichero propio. Aquí tienes los tres layouts y cómo se elige el código de un equipo nuevo.
 
-## PC Fútbol 7
+## PCF 7
 
 | Campo | Tamaño | Qué es |
 |---|---|---|
@@ -28,7 +28,7 @@ El club guarda sus datos, su historial de liga, su palmarés de copas, su tácti
 | Potencia económica | 4 bytes | *solo ficha completa*. Ver más abajo |
 | Patrocinador | texto | *solo ficha completa* |
 | Proveedor | texto | *solo ficha completa* |
-| Filial | 2 bytes | *solo ficha completa*. Código del filial; `FFFF` = no tiene |
+| Filial | 2 bytes | *solo ficha completa*. Código del filial; `FFFF` = no tiene. Un equipo solo puede ser filial de un club, y nunca de sí mismo ni de su propio filial |
 | Historial de liga | 82 bytes | *solo ficha completa* |
 | Palmarés de copas | 1 + 3·n bytes | *solo ficha completa* |
 | Táctica dibujada | 1.760 bytes | ver [la táctica](fdi-tactica.html) |
@@ -53,7 +53,9 @@ Son dos campos y miden cosas distintas:
 
 Cada entrada es una **marca de un byte** y el **código del jugador** en cuatro. La marca vale `0` si está en la plantilla y `1` si no. El orden de esta lista no decide la alineación: eso lo hace la posición en la plantilla de cada ficha (ver [la ficha del jugador](fdi-jugador.html)).
 
-## PC Fútbol 2000
+La marca es la **ficha con el club**: con `1` el jugador sigue en el equipo, pero el juego no lo inscribe y **no lo alinea**. En 2000 y 2001, si uno de los once primeros puestos lleva `1`, el juego se lo salta y los de detrás suben un hueco en la pizarra (ver [la táctica](fdi-tactica.html)).
+
+## PCF 2000
 
 El estadio sale del equipo y se va a su propio fichero. El resto de la cola es igual que en 7.
 
@@ -74,7 +76,7 @@ El estadio sale del equipo y se va a su propio fichero. El resto de la cola es i
 
 Desaparecen del equipo el nombre del estadio, la latitud, los dos aforos, las medidas del campo y el año del estadio.
 
-## PC Fútbol 2001
+## PCF 2001
 
 Igual que 2000 con **tres diferencias**, y las tres desplazan lo que va detrás:
 
@@ -91,15 +93,19 @@ El fichero `EST…FDI` es el más sencillo de la familia. Cada registro, sin fir
 | Campo | Tamaño | Qué es |
 |---|---|---|
 | Nombre | texto | |
-| Ancho | 1 byte | metros |
-| Largo | 1 byte | metros |
-| Desconocido | 1 byte | **sin confirmar**; podría ser la latitud que antes iba en el equipo |
+| Ancho | 1 byte | metros; como mucho 255 |
+| Largo | 1 byte | metros; como mucho 255 |
+| Latitud | 1 byte | **con signo**, en grados enteros: la misma que iba en el equipo en PCF 7 |
 | País | 1 byte | |
 | Año de construcción | 2 bytes | |
 | Aforo sentado | 4 bytes | |
 | Aforo de pie | 4 bytes | |
 
 Un ejemplo de fábrica: el Camp Nou, 72 × 107 metros, país 22, de 1957, con 98.600 asientos.
+
+**La latitud** es la de la ciudad, en grados enteros y con signo: en la base de 2000, Camp Nou 41, Santiago Bernabéu 40, Heliodoro Rodríguez López 28, Old Trafford 53, Lerkendal 64, y al sur del ecuador Maracaná −22 (`EA`). Va de −37 a 69 en los 1.046 estadios del fichero de la temporada 00, y 618 la llevan a `0`, sin dato. Leída sin signo, los estadios del hemisferio sur salen con más de 200.
+
+**El aforo** que se ve en el juego es la suma de los dos campos, sentados y de pie. Si cambias el total, reparte la diferencia en uno de los dos; no escribas el total en «sentados», o la gente de pie se cuenta dos veces.
 
 Como el estadio es un registro aparte, **dos clubes pueden compartir el mismo**: basta con que apunten al mismo código.
 
@@ -152,7 +158,7 @@ Dos detalles que confunden:
 
 ## El código de un equipo nuevo
 
-El código no es un número cualquiera. **Van por países, en bloques de 50**: en PC Fútbol 7, España ocupa del 1 al 182, Italia del 201 al 292, Inglaterra del 301 al 393, Alemania del 401 al 465, Francia del 501 al 571… De los bloques posibles, el juego usa 87, y solo siete mezclan dos países.
+El código no es un número cualquiera. **Van por países, en bloques de 50**: en PCF 7, España ocupa del 1 al 182, Italia del 201 al 292, Inglaterra del 301 al 393, Alemania del 401 al 465, Francia del 501 al 571… De los bloques posibles, el juego usa 87, y solo siete mezclan dos países.
 
 El juego se fía de ese reparto para saber de dónde es cada club, aunque el registro lleve su país. **Un equipo extranjero metido en un hueco del bloque español da problemas al entrar en las divisiones españolas.** Así que, para dar de alta un club:
 
@@ -161,3 +167,16 @@ El juego se fía de ese reparto para saber de dónde es cada club, aunque el reg
 3. Nunca pases de **9.999**: el escudo se busca por el código con cuatro cifras, y con cinco no lo encuentra.
 
 Al crear un equipo, lo práctico es **copiar los bloques de otro club** —historial, palmarés, táctica y estilo— y poner a cero solo las estadísticas: las diez ligas y las 46 jornadas.
+
+### Los equipos especiales
+
+Hay códigos que **nunca son un club**: son plantillas de exhibición y contenedores del propio juego. Son los mismos en 5.0, 6.0, 7, 2000 y 2001:
+
+| Código | Qué es |
+|---|---|
+| 8800 y 8801 | Selecciones de Europa y de América |
+| 9900 a 9903 | Estrellas de España, Italia, Inglaterra y Argentina |
+| 9950 | Jugadores Libres |
+| 9955 a 9958 | Juveniles de España, Inglaterra, Italia y Argentina |
+
+No se reconocen por el nombre —«Estrella» también es el Estrella Roja—, sino por el código. Y es una lista, no un rango: justo debajo, del 9001 al 9061, están los clubes argentinos. **No los metas en una división ni en una copa**: no son equipos que el juego sepa jugar en una competición.

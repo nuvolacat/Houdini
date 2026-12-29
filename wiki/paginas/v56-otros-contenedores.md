@@ -2,7 +2,7 @@
 
 Además de los escudos y las fotos, la carpeta del juego trae unos cuantos ficheros que casi nadie abre. Aquí está lo que hay en cada uno.
 
-Algunos solo existen en 6.0: la 5.0 no los trae.
+Algunos solo existen en 6.0: la 5.0 no los trae. `BIGARBIT` es la excepción: está en 6.0 y en 5.0, pero no en 5.0 Oro.
 
 | Contenedor | Tamaño | Elementos | Tamaño típico de cada uno |
 |---|---|---|---|
@@ -28,7 +28,9 @@ Ojo con los botones: **cada uno tiene varias imágenes**, una por estado. Si cam
 
 ## `BIGARBIT` — las fotos de los árbitros
 
-Cuarenta y tres retratos, con el mismo formato que las fotos de jugador y numerados por el identificador del árbitro.
+Cuarenta y tres retratos en 6.0 y 6.0 Oro, y **cuarenta y uno en 5.0**, con el mismo formato que las fotos de jugador (80 × 96) y numerados por el identificador del árbitro: `A96NNNNN.BMP`. En 5.0 llevan la cabecera `DM` y ocupan 7.734 bytes cada uno; en 6.0, `BM` y 7.706. **La Edición de Oro de 5.0 no trae fotos de árbitros.**
+
+Ojo con dónde va: el instalador lo copia a **`DBDAT\`**, y es ahí donde lo lee el juego. Un `BIGARBIT.PKF` cambiado y dejado en la carpeta principal no se ve. Lo mismo pasa con `fondos.pkf`, `estadio.pkf` y `textos.pkf` de 6.0.
 
 Es de los pocos sitios donde el juego guarda gente que no juega. Si actualizas la base a una temporada moderna y quieres que los árbitros se correspondan, están aquí.
 
