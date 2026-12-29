@@ -314,7 +314,9 @@ def _naturalness(pix: bytes, w: int, pal: list[int]) -> float:
     if not ln or not cnt:
         return -9e18
     mean = s / ln
-    contrast = (sq / ln - mean * mean) ** 0.5          # desviación de luminancia (contraste)
+    # max(0, …): en una imagen de un solo color (la foto vacía A9600000 de BIGARBIT en 6.0 Oro) el
+    # redondeo deja la varianza en −1e-12 y su raíz salía COMPLEJA: «'>' not supported» y sin vista
+    contrast = max(0.0, sq / ln - mean * mean) ** 0.5  # desviación de luminancia (contraste)
     mean_diff = tot / cnt                              # diferencia media entre vecinos (ruido)
     return contrast - 0.5 * mean_diff
 

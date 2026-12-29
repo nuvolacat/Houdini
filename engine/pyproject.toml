@@ -1,9 +1,9 @@
 [project]
 name = "houdini-engine"
 version = "0.1.0"
-description = "Lectura y escritura de los ficheros de los PC Fútbol clásicos"
+description = "Motor de lectura y escritura de los formatos de los juegos clásicos del catálogo de Dinamic Multimedia"
 requires-python = ">=3.11"
-dependencies = ["Pillow>=10.4"]
+dependencies = ["Pillow>=10.4"]   # floor con parches de seguridad (la imagen fija 12.3.0)
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]

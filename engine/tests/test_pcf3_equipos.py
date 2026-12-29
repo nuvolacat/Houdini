@@ -128,7 +128,7 @@ def test_el_fichero_sale_byte_a_byte_igual(primera, segunda):
 
 
 def test_escribir_dos_campos_seguidos_del_mismo_jugador(primera):
-    """Regresión (2026-08-30): la importación desde la caché se rompía al segundo campo.
+    """Regresión (2026-08-30): la importación se rompía al segundo campo.
 
     Desde que los nombres pueden pasarse del hueco original, `set_field` RECOMPONE el fichero y
     lo vuelve a escanear. Eso deja OBSOLETO cualquier `Field` cogido antes: su offset ya no
@@ -154,7 +154,7 @@ def test_un_nombre_que_empieza_por_acento_no_pierde_al_jugador(segunda):
     """Regresión (2026-08-30): «Álvaro Cortés» hacía DESAPARECER la ficha.
 
     En la base original hay 716 campos con acentos dentro y NI UNO que empiece por acento: el
-    escaneo se apoya en esa convención para localizar los campos. Al importar desde la caché se
+    escaneo se apoya en esa convención para localizar los campos. Al importar se
     escribían nombres como «Álvaro» y ese campo dejaba de reconocerse, así que el equipo perdía
     un jugador y el anclaje de las medias se descuadraba («bloque de medias no encontrado»).
     Ahora se escribe la inicial sin acento, como lo escribiría el juego.

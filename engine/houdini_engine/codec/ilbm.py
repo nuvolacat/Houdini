@@ -1,6 +1,6 @@
 """IFF ILBM (InterLeaved BitMap) — el formato de Deluxe Paint/Amiga.
 
-Es el formato de las **pantallas del launcher/actualizador de PC Fútbol 4.0** (contenedores
+Es el formato de las **pantallas del launcher/actualizador de PCF 4.0** (contenedores
 `PCFTEX4.DAT`, `PCFTEX.DAT`, `LGR.DAT`): varios `FORM …… ILBM` concatenados sin índice
 externo (se leen secuencialmente por el tamaño que declara cada FORM).
 

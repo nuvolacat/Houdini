@@ -18,6 +18,8 @@ Los parches que el motor sabe aplicar al ejecutable del juego tocan solo **regla
 
 ## Material de terceros
 
+Los avisos de licencia completos del material de PC Basket están en [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
 - **FUTBOL_RELOAD** (pcnimdock), con licencia LGPL v3: las tablas de colores y el mapa de sprites
   de las camisetas del simulador de PCF 4 (`formats/pcf4_kits.py`), la tabla de países de PCF 4
   (`formats/pcf4.py`), las paletas de las minifotos de PCF 4 (`codec/pcf4_image.py`) y la tabla

@@ -28,11 +28,11 @@ from .pcf7 import (  # helpers e infraestructura compartidos, idénticos
     ZONAS_POR_CARRIL, carril_y_paso, zona_de,
     # las zonas de cada disposición del campo (def = sin balón, atk = con balón) y el
     # tamaño del terreno por edición (PCF7/2000 420×252 · PCF2001 480×288)
-    ZONAS_CON, ZONAS_SIN, field_dims, zonas_de,
+    ZONAS_CON, ZONAS_SIN, ZONA_DIBUJO, field_dims, zona_dibujo, zonas_de,
     # el reparto de códigos de equipo por bloques de país, que es igual en las tres
     BLOQUE_CODIGOS, CODIGO_MAX, bloques_de_pais, codigo_para_pais,
     _R, _W, _parse_coach, _ser_coach, _sumalargos, apply_tactic_preset,
-    COMPETICIONES, fdi_tactic_presets, set_historial_field, set_palmares,
+    COMPETICIONES, fdi_tactic_name, fdi_tactic_presets, set_historial_field, set_palmares,
     set_palmares_field,
     set_tactic_field, set_tactic_position, shift_tactic_player,
     PITCH_2001, PITCH_H, PITCH_W, TERCERA_GRUPOS,
@@ -175,7 +175,7 @@ def _parse_player(d: bytes, ini: int, largo: int, code: int) -> Player:
     return p
 
 
-def _ser_player(p: Player) -> bytes:
+def _ser_player(p: Player, con_bbdd: bool = True) -> bytes:
     if p.opaque and p.raw:
         return p.raw          # registro no reconocido: se re-emite tal cual
     w = _W()
@@ -197,7 +197,7 @@ def _ser_player(p: Player) -> bytes:
     if p.tipo == 0:
         w.u8(p.pais_natal)
         w.st(p.ciudad); w.st(p.procedencia); w.st(p.internacional)
-        for t in p.bbdd:
+        for t in (p.bbdd if con_bbdd else ()):
             w.st(t)
     w.raw(p.medias)
     return bytes(w.b)
@@ -206,7 +206,18 @@ def _ser_player(p: Player) -> bytes:
 # ------------------------------------------------------------------ equipo
 # Layout de equipo por variante: (bloque historial, njug es u16, hay unk1 tras fundación).
 # 2000 y 2001 comparten version=800 pero el equipo difiere (validado por round-trip):
-_TEAM_LAYOUT = {"2000": (82, False, False), "2001": (83, True, True)}
+_TEAM_LAYOUT = {"2000": (82, False, False), "2001": (83, True, True), "sel2000": (82, False, False),
+                # Eurocopa '96: solo para GUARDAR las ediciones de la sesión (su base es otra, `sel96.py`); contador u16
+                # porque la bolsa pasa de 255
+                "sel96": (82, True, False)}
+# Variantes cuya convocatoria es `u8 n + n × u32` (sin el byte «en plantilla» de cada jugador):
+# PCF Selección Española Europa 2000, que usa el motor de PCF 2000 con su propia base.
+# En memoria se guarda igual que en las demás, (1, puntero), para que el resto del código no cambie.
+_SIN_EN_PLANTILLA = {"sel2000"}
+# Variantes cuyo juego NO lee los 7 textos de la ficha (la «base de datos» del jugador): ninguna de las 18.128 fichas de
+# Europa 2000 los trae, y el juego lee las medias justo detrás de «internacional». Si se escribieran, el juego tomaría
+# esos textos por medias (comprobado jugando: la media del equipo salía del 7 %).
+_SIN_BBDD = {"sel2000"}
 
 # TOPE DE PLANTILLA por formato (medido 2026-09-29 sobre las bases reales).
 # El número de jugadores del equipo lo escribe el FORMATO: u8 en PCF7 y PCF2000 → 255;
@@ -215,7 +226,8 @@ _TEAM_LAYOUT = {"2000": (82, False, False), "2001": (83, True, True)}
 # de **463** jugadores («Juveniles Españoles»), PCF2000 de 55, PCF7 de 49-50. El 35 que se
 # devolvía en la ficha era NUESTRO (y hacía que la web pintara «463/35» y deshabilitara
 # «Añadir jugador» antes de tiempo). Este es el tope REAL, para la UI.
-MAX_PLAYERS = {"2000": 255, "2001": 65535}
+MAX_PLAYERS = {"2000": 255, "2001": 65535, "sel2000": 255,
+               "sel96": 22}      # Eurocopa '96: la pantalla de convocatoria tiene 22 huecos (ver formats/sel96.py)
 
 
 def max_players(variant: str = "2000") -> int:
@@ -254,7 +266,10 @@ def _parse_team(d: bytes, ini: int, largo: int, code: int, variant: str = "2000"
     n_ent = r.u8()
     t.entrenadores = [r.u32() for _ in range(n_ent)]
     n_jug = r.u16() if njug_u16 else r.u8()
-    t.jugadores = [(r.u8(), r.u32()) for _ in range(n_jug)]
+    if variant in _SIN_EN_PLANTILLA:
+        t.jugadores = [(1, r.u32()) for _ in range(n_jug)]
+    else:
+        t.jugadores = [(r.u8(), r.u32()) for _ in range(n_jug)]
     if r.p != ini + largo:
         raise ValueError(f"equipo {code}: {r.p - ini} != {largo}")
     return t
@@ -298,7 +313,9 @@ def _ser_team(t: Team, variant: str = "2000") -> bytes:
     else:
         w.u8(len(t.jugadores))
     for en_plantilla, ptr in t.jugadores:
-        w.u8(en_plantilla); w.u32(ptr)
+        if variant not in _SIN_EN_PLANTILLA:
+            w.u8(en_plantilla)
+        w.u32(ptr)
     return bytes(w.b)
 
 
@@ -391,6 +408,8 @@ def serialize(f: FdiFile) -> bytes:
     ser_fn = _KIND_SER[f.kind]
     if f.kind == "EQ":
         blocks = [_ser_team(rec, f.variant) for rec in f.records]
+    elif f.kind == "JUG" and f.variant in _SIN_BBDD:
+        blocks = [_ser_player(rec, con_bbdd=False) for rec in f.records]
     else:
         blocks = [ser_fn(rec) for rec in f.records]
     n = len(blocks)

@@ -1484,7 +1484,7 @@ def rebuild_prefix_coach(prefix: bytes, team: TeamRecord,
     Si los offsets no encajan devuelve el prefix tal cual, que es el fallback seguro."""
     cs = getattr(team, "coaches", None) or []
     if not cs:
-        return prefix
+        return _rebuild_coach_foraneo(prefix, team, short_name)
     c = cs[0]
     so, lo = c.get("short_off"), c.get("long_off")
     if so is None or lo is None:
@@ -1508,6 +1508,32 @@ def rebuild_prefix_coach(prefix: bytes, team: TeamRecord,
         return struct.pack("<H", len(b)) + b
 
     return bytes(prefix[:rs]) + enc(short_name) + enc(long_name) + bytes(prefix[fin:])
+
+
+def _rebuild_coach_foraneo(prefix: bytes, team: TeamRecord, short_name: str) -> bytes:
+    """Equipos FORÁNEOS (ligas que no se juegan, p. ej. la Premier del 6.0): el entrenador es UNA sola cadena (u16 +
+    texto) justo antes del primer jugador, la que deja `_locate_coach_foreign` en `_off["coach_short"]`, y no tienen
+    lista `coaches`. Sin este caso la función devolvía la cabecera sin tocar y el entrenador editado no llegaba al juego
+    (foro: un nombre en el editor y otro en el juego). Solo se reescribe si en ese sitio está de verdad
+    el nombre actual (699 de los 700 foráneos de un 6.0 del foro; el que no cuadra se queda como está)."""
+    off = (getattr(team, "_off", None) or {}).get("coach_short")
+    if off is None:
+        return prefix
+    rs = off - team.sig_off
+    if not (0 <= rs and rs + 2 <= len(prefix)):
+        return prefix
+    n = int.from_bytes(prefix[rs:rs + 2], "little")
+    if rs + 2 + n > len(prefix) or text.decode(bytes(prefix[rs + 2:rs + 2 + n])) != team.coach_short:
+        return prefix
+    # El entrenador de un foráneo es lo ÚLTIMO de la cabecera, justo antes del primer jugador. Si la cadena que señala
+    # `_locate_coach_foreign` no está ahí, no es el entrenador sino otro texto de la ficha (en el 6.0 Oro pasa en Boca,
+    # Vélez, Lanús, Huracán, Argentinos y Defensa y Justicia: su «entrenador de fábrica» sale como «mbi»,
+    # «ÁajaaaMaîaõ»…). Reescribirlo rompía la ficha: en Windows «La aplicación no puede continuar» al entrar en Liga
+    # Manager, y en la app Boca desaparecía de Argentina (foro, 30-nov-2026).
+    if rs + 2 + n != len(prefix):
+        return prefix
+    b = text.encode(short_name)
+    return bytes(prefix[:rs]) + struct.pack("<H", len(b)) + b + bytes(prefix[rs + 2 + n:])
 
 
 def coach_texts_at(pf: EquiposFile, team: TeamRecord, idx: int) -> dict:

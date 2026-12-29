@@ -505,6 +505,22 @@ def zonas_de(which: str = "nat") -> tuple[int, ...]:
     return ZONAS_SIN if which == "def" else ZONAS_CON if which == "atk" else _ZONAS_TODAS
 
 
+# Lo que DIBUJA cada disposición: UNA situación del partido, no la media de las 20/40. Los jugadores
+# cambian de lado según el carril del balón y dos que se cruzan acaban con la misma media: en la
+# media de las 40 el Tenerife de fábrica tiene al 8 y al 11 a 4 unidades, y en el juego nunca están a
+# menos de 36 (foro: «tácticas trastocadas»). Con una sola situación, en los
+# 431 clubes jugables del PCF7 casi no quedan fichas pegadas (pares a <15: 9 → 0-4). Se usa el carril
+# central 2 con el balón en el centro del campo: sin balón (repliegue), con él (normal) y con él ya
+# pasado el medio campo (ataque). Al ARRASTRAR se siguen moviendo las mismas zonas que antes
+# (`zonas_de`), tomando como referencia la situación dibujada para que la ficha quede donde se suelta.
+ZONA_DIBUJO = {"nat": zona_de(2, 2, True), "def": zona_de(2, 2, False), "atk": zona_de(2, 3, True)}
+
+
+def zona_dibujo(which: str = "nat") -> int:
+    """La situación (0..39) que pinta la disposición `which` (`nat`, `def`, `atk`)."""
+    return ZONA_DIBUJO.get(which, ZONA_DIBUJO["nat"])
+
+
 def _media_zonas(blob: bytes, j: int, zonas) -> tuple[float, float]:
     """Centro (x, y) del jugador j promediando SOLO las zonas indicadas."""
     sx = sy = 0
@@ -548,9 +564,11 @@ def set_tactic_position(t: "Team", j: int, z: int, x: int, y: int) -> bool:
 
 _FDI_PRESETS: dict[str, list] = {}
 
-# Cada edición trae LAS SUYAS y no se mezclan. Las de PCF7 son sus `Tactics/predef.001..010`;
-# las de 2000/2001 no se incluyen en este repositorio: si existe
-# `refdata/pcf2000_fdi_tactics.json` se usa, y si no la lista sale vacía.
+# Cada edición trae LAS SUYAS y no se mezclan. Las de PCF7 son sus `Tactics/predef.001..010` pasadas al formato
+# del FDI con `encaje_fdi.predef_pcf7_a_fdi`: al cargarlas el juego obtiene exactamente los mismos puntos que con
+# su botón, y 813 de los 898 equipos de fábrica de PCF 7 Plus llevan una de ellas byte a byte.
+# Las de 2000/2001 no se incluyen en este repositorio: si existe `refdata/pcf2000_fdi_tactics.json` se usa, y si
+# no la lista sale vacía.
 _FICHERO_PRESETS = {"pcf7": "pcf_fdi_tactics.json", "pcf2000": "pcf2000_fdi_tactics.json"}
 
 
@@ -569,6 +587,18 @@ def fdi_tactic_presets(variante: str = "pcf7") -> list:
     return _FDI_PRESETS[clave]
 
 
+def fdi_tactic_name(blob: bytes | None, variante: str = "pcf7") -> str | None:
+    """Nombre de la formación predefinida de esa edición que es EXACTAMENTE este dibujo (1760 B), o None si es
+    una táctica propia (dibujada a mano, importada) o está vacía. Comparación byte a byte, como el editor de 2001."""
+    b = bytes(blob or b"")
+    if len(b) != 1760:
+        return None
+    for p in fdi_tactic_presets(variante):
+        if p.get("hex") and bytes.fromhex(p["hex"]) == b:
+            return p.get("name")
+    return None
+
+
 def apply_tactic_preset(t: "Team", idx: int, variante: str = "pcf7") -> bool:
     """Aplica la táctica predefinida `idx`: copia su blob de 1760 B a t.tactica."""
     presets = fdi_tactic_presets(variante)
@@ -582,14 +612,14 @@ def apply_tactic_preset(t: "Team", idx: int, variante: str = "pcf7") -> bool:
 
 
 def tactic_base(t: "Team") -> list[dict]:
-    """Posición 'de casa' (formación) de cada jugador = MEDIA de sus 40 zonas. Es lo
-    que se dibuja como formación estática. [{"x","y"}] × 11 (jugador 0 = portero)."""
+    """Posición 'de casa' (formación) de cada jugador: la de la situación «normal» (`zona_dibujo`), la
+    misma que pinta la ficha. Es lo que se dibuja como formación estática. [{"x","y"}] × 11 (0 = portero)."""
     blob = t.tactica
     if len(blob) < 1760:
         blob = blob + b"\x00" * (1760 - len(blob))
     out = []
     for j in range(TACTIC_PLAYERS):
-        cx, cy = _media_zonas(blob, j, _ZONAS_TODAS)
+        cx, cy = _media_zonas(blob, j, (zona_dibujo("nat"),))
         out.append({"x": round(cx), "y": round(cy)})
     return out
 
@@ -617,18 +647,19 @@ def tactic_shape(t: "Team", x_max: float = PITCH_W,
     """Las 11 posiciones de la táctica, NORMALIZADAS a 0..1 y en tres situaciones.
 
     A diferencia de v5/6 (que guarda dos posiciones fijas), en FDI cada jugador tiene
-    40 zonas = dónde se coloca según dónde esté el balón. `nx/ny` = posición natural (media
-    de las 40), `dx/dy` = repliegue (media de las 20 SIN balón), `ax/ay` = ataque (media de
-    las 20 CON balón) — que es lo que mueve cada disposición al arrastrar (`zonas_de`)."""
+    40 zonas = dónde se coloca según dónde esté el balón. Cada disposición pinta UNA situación
+    (`zona_dibujo`): `nx/ny` = normal (con balón en el centro del campo), `dx/dy` = repliegue (la
+    misma sin balón), `ax/ay` = ataque (con balón pasado el medio campo). La media de las 40 junta
+    a jugadores que en el partido nunca coinciden (ver `ZONA_DIBUJO`)."""
     blob = t.tactica or b""
     if len(blob) < TACTIC_PLAYERS * TACTIC_ZONES * 4:
         return []
 
     out = []
     for j in range(TACTIC_PLAYERS):
-        todas = _media_zonas(blob, j, _ZONAS_TODAS)
-        d = _media_zonas(blob, j, ZONAS_SIN)
-        a = _media_zonas(blob, j, ZONAS_CON)
+        todas = _media_zonas(blob, j, (zona_dibujo("nat"),))
+        d = _media_zonas(blob, j, (zona_dibujo("def"),))
+        a = _media_zonas(blob, j, (zona_dibujo("atk"),))
         out.append({
             "n": j + 1,
             "nx": round(todas[0] / x_max, 4), "ny": round(todas[1] / y_max, 4),
@@ -642,15 +673,15 @@ def shift_tactic_player(t: "Team", j: int, x: int, y: int, which: str = "nat") -
     """Mueve al jugador j (0..10) a (x,y) en el campo. `which` decide QUÉ se mueve, igual que
     las disposiciones de la ficha: `nat` = las 40 zonas (el jugador entero), `def` = solo las
     20 sin balón (repliegue), `atk` = solo las 20 con balón (ataque). El delta se aplica a las
-    zonas elegidas respecto a SU propia media, así la ficha queda donde se suelta (y las otras
-    dos vistas no se mueven). Round-trip byte-perfecto."""
+    zonas elegidas respecto a la situación que DIBUJA esa disposición (`zona_dibujo`), así la ficha
+    queda donde se suelta. Round-trip byte-perfecto."""
     if not (0 <= j < TACTIC_PLAYERS):
         return False
     zonas = zonas_de(which)
     blob = t.tactica
     if len(blob) < 1760:
         blob = blob + b"\x00" * (1760 - len(blob))
-    cx, cy = _media_zonas(blob, j, zonas)
+    cx, cy = _media_zonas(blob, j, (zona_dibujo(which),))
     dx, dy = int(x) - round(cx), int(y) - round(cy)
     if dx == 0 and dy == 0:
         return True

@@ -1,4 +1,4 @@
-"""PC Fútbol 2000 / 2001 — round-trip byte-perfecto de los 4 FDI (equipo/jugador/
+"""PCF 2000 / 2001 — round-trip byte-perfecto de los 4 FDI (equipo/jugador/
 entrenador/ESTADIO), en las temporadas 99 (base) y 00 (Extensión).
 
 Ficheros reales en `gamedata/PCF2000/DBDAT/` (gitignored). Se saltan si no están.

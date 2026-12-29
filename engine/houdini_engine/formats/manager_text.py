@@ -93,7 +93,7 @@ COMPETITIONS: list[dict] = [
 
 
 # --- Año de la temporada (constantes u16 LE en el .exe) -------------------------
-# Método validado por la comunidad (manual EDIPLUS de TRONIC/PC Futbolpedia): una
+# Método validado por la comunidad (manual EDIPLUS de TRONIC): una
 # ocurrencia de un año (p.ej. 1997 = CD 07) es una CONSTANTE de calendario real —y
 # hay que desplazarla— si cumple AL MENOS UNA: el byte anterior es 0x00 (entrada de
 # tabla / `mov` con byte alto 0), o los 2 bytes siguientes son 00 00 (`mov eax,año`).
@@ -157,6 +157,12 @@ def _is_code_displacement(data, off: int) -> bool:
     # estructura, no un año. Cazados en 5.0 Oro @0x11C9B6 (`89 85 cc07`) y @0x11D3E1
     # (`8b 83 cc07`) — el trucado comunitario los desplazaba POR SUERTE (2026-08-16).
     if off >= 2 and data[off - 2] in (0x88, 0x89, 0x8A, 0x8B) and (data[off - 1] & 0xC0) == 0x80:
+        return True
+    # Lo mismo con byte SIB sobre la pila (`89 94 24 xx 07 00 00` = mov [esp+0x7xx], edx): en 5.0 Oro
+    # @0xEB36 el 0x07CC es un hueco de pila que casualmente vale 1996 y se desplazaba con el año (cazado
+    # el 12-dic-2026 al cotejar el material de la comunidad). En 6.0 Oro no hay ninguno: sigue en 68.
+    if off >= 3 and data[off - 3] in (0x88, 0x89, 0x8A, 0x8B) and data[off - 1] == 0x24 \
+            and (data[off - 2] & 0xC7) == 0x84:
         return True
     return False
 

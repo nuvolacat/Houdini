@@ -252,17 +252,22 @@ def encode_stadium(original_dfg: bytes, png_bytes: bytes) -> bytes:
 
 
 def encode_bigesc(png_bytes: bytes, max_w: int = 130, max_h: int = 178,
-                  bg: tuple[int, int, int] = (255, 255, 255)) -> bytes:
+                  bg: tuple[int, int, int] = (255, 255, 255), recorta: bool = True) -> bytes:
     """PNG → BIGESC .DFG (escudo GRANDE, paleta EN fichero, mismo formato que BIGFOTO).
     Las dims son VARIABLES por equipo (el juego las lee de la cabecera del fichero), así
     que se preserva el ASPECTO del escudo dentro de una caja `max_w`×`max_h` — sin
     deformar. El fondo transparente se compone sobre `bg` (BLANCO: en la ficha/alineación
-    el escudo va sobre recuadro blanco)."""
+    el escudo va sobre recuadro blanco).
+    `recorta`: antes de encajar se quita el aire transparente de alrededor (`image.recorta_aire`,
+    27-dic-2026): con un lienzo con aire el Atlético salía de 95×122 en vez de 130×166."""
     import io
     from PIL import Image
     src = Image.open(io.BytesIO(png_bytes))
     if src.mode in ("RGBA", "LA", "PA") or (src.mode == "P" and "transparency" in src.info):
         src = src.convert("RGBA")
+        if recorta:                               # sin aire, sin contorno oscuro y escalado sin halo
+            from .image import prepara_escudo
+            src = prepara_escudo(src, (max_w, max_h))
         # borde DURO de transparencia (umbral de alpha) → sin halo gris del anti-aliasing
         r, g, b, a = src.split()
         mask = a.point(lambda v: 255 if v >= 128 else 0)
@@ -309,21 +314,29 @@ def encode_bigesc(png_bytes: bytes, max_w: int = 130, max_h: int = 178,
 
 def encode_bitplane_fixed(png_bytes: bytes, pal: list[int], w: int, h: int,
                           bg: tuple[int, int, int] = (255, 255, 255),
-                          keep_aspect: bool = False, saturate: float = 1.0) -> bytes:
+                          keep_aspect: bool = False, saturate: float = 1.0,
+                          recorta_aire: bool = False) -> bytes:
     """PNG → .DFG bitplane con paleta FIJA (para subir escudo/camiseta). Cuantiza a
     los 16 colores de la paleta, cabecera [01][W][00][H][00][04][00][00] + datos + FF.
     El fondo TRANSPARENTE se compone sobre `bg` (BLANCO para escudos=idx15; GRIS
     0x9a9a9a para camisetas=idx13, que casa con el fondo gris del juego). En RGB directo
-    el fondo saldría NEGRO. `keep_aspect` (escudos): encaja centrado SIN deformar."""
+    el fondo saldría NEGRO. `keep_aspect` (escudos): encaja centrado SIN deformar.
+    `recorta_aire` (escudos): antes se quita el aire transparente de alrededor (`image.recorta_aire`,
+    27-dic-2026): el Atlético importado salía de 35×45 en el MINIESC de 48×64."""
     import io
     from PIL import Image, ImageOps
     src = Image.open(io.BytesIO(png_bytes))
     has_alpha = (src.mode in ("RGBA", "LA", "PA")
                  or (src.mode == "P" and "transparency" in src.info))
     src = src.convert("RGBA") if has_alpha else src.convert("RGB").convert("RGBA")
-    # ASPECTO: escudos = encajar centrado sin deformar; camisetas/minifoto = estirar
-    fitted = (ImageOps.contain(src, (w, h), Image.LANCZOS) if keep_aspect
-              else src.resize((w, h), Image.LANCZOS))
+    # ASPECTO: escudos = encajar centrado sin deformar; camisetas/minifoto = estirar. Un escudo con alfa, además,
+    # sin aire, sin contorno oscuro y escalado con el alfa premultiplicado, sin halo (`image.prepara_escudo`)
+    if recorta_aire and has_alpha:
+        from .image import prepara_escudo
+        fitted = prepara_escudo(src, (w, h))
+    else:
+        fitted = (ImageOps.contain(src, (w, h), Image.LANCZOS) if keep_aspect
+                  else src.resize((w, h), Image.LANCZOS))
     canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     canvas.paste(fitted, ((w - fitted.width) // 2, (h - fitted.height) // 2))
     # borde DURO de transparencia (umbral de alpha) → sin halo gris; el fondo va a `bg`

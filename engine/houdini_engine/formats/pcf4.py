@@ -489,7 +489,7 @@ class Team:
 
 def escudo_pos(t: Team) -> tuple[int, int, int]:
     """Posición en pantalla del escudo grande (BIGESC) — los 5 bytes `unk5` (solo equipos con
-    BBDD). `+0 u16 LE` X, `+2 u16 LE` Y, `+4 u8` byte extra (0-9). Ident. FUTBOL_RELOAD/pcfutbolmania."""
+    BBDD). `+0 u16 LE` X, `+2 u16 LE` Y, `+4 u8` byte extra (0-9). Ident. FUTBOL_RELOAD."""
     b = t.unk5
     if len(b) < 5:
         return (0, 0, 0)

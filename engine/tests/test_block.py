@@ -8,8 +8,8 @@ from houdini_engine.formats import equipos_pkf as E
 
 _MATERIAL = Path(__file__).resolve().parents[2] / "gamedata" / "material-v56"
 _FILES = {
-    "5.0": _MATERIAL / "PC Fútbol 5.0/DBDAT/EQUIPOS.PKF",
-    "6.0": _MATERIAL / "PC Fútbol 6.0/Dbdat/EQ022022.PKF",
+    "5.0": _MATERIAL / "PCF 5.0/DBDAT/EQUIPOS.PKF",
+    "6.0": _MATERIAL / "PCF 6.0/Dbdat/EQ022022.PKF",
 }
 _available = [(v, p) for v, p in _FILES.items() if p.exists()]
 skip_no_files = pytest.mark.skipif(not _available, reason="ficheros del juego no disponibles")

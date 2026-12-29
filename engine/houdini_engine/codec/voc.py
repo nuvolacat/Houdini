@@ -1,4 +1,4 @@
-"""Creative Voice File (`.VOC`) — el formato de sonido de PC Fútbol 3.0 (2026-08-30).
+"""Creative Voice File (`.VOC`) — el formato de sonido de PCF 3.0 (2026-08-30).
 
 Es el formato estándar de las Sound Blaster, no un invento de Dinamic. Estructura:
 

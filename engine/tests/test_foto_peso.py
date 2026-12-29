@@ -5,7 +5,7 @@ recortado— y encima DOS veces: una para la ficha y otra para la
 minifoto. El juego pinta 124×182 y 32×32, así que se guardaba dos veces y media la resolución
 que se llega a ver, por duplicado.
 
-No era un detalle: en un mod real de PC Fútbol 2001 eran **762 MB de fotos sobre 810 MB de
+No era un detalle: en un mod real de PCF 2001 eran **762 MB de fotos sobre 810 MB de
 mod**.
 
 Ahora se guarda UNA sola imagen por jugador, al tamaño de la ficha, y la minifoto sale de ella.

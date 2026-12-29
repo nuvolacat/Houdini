@@ -1,8 +1,8 @@
-"""Pantallas del launcher/actualizador de PC Fútbol 4.0 — contenedores ILBM.
+"""Pantallas del launcher/actualizador de PCF 4.0 — contenedores ILBM.
 
 `PCFTEX4.DAT`, `PCFTEX.DAT`, `LGR.DAT`: varios `FORM…ILBM` concatenados (formato Deluxe
 Paint; ver `codec/ilbm.py`). Contienen los LOGOS y pantallas del front-end DOS (el rótulo
-"PC FUTBOL 4.0", el actualizador "HobbyTex", iconos, botones…). NO están en los datos del
+el rótulo del juego con su versión, el actualizador "HobbyTex", iconos, botones…). NO están en los datos del
 manager (GFX*.DAT); viven sueltos en la raíz del juego y solo estaban en el CD original.
 
 Editar una imagen intenta conservar el tamaño EXACTO del BODY (ByteRun1 re-comprimido +

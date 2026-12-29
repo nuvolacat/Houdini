@@ -1,6 +1,6 @@
 """Decodificador de animaciones **FLC/FLI** (Autodesk FLIC) → GIF animado.
 
-Las caras animadas de los asistentes de PC Fútbol 7 (`NGI.pkf`) son ficheros `.FLC`
+Las caras animadas de los asistentes de PCF 7 (`NGI.pkf`) son ficheros `.FLC`
 (magic `0xAF12`; `0xAF11` = FLI antiguo). Formato estándar bien documentado:
 
   cabecera (128 B): size u32 · magic u16 · frames u16 · w u16 · h u16 · depth u16 …

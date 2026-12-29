@@ -33,6 +33,8 @@ def decode(data: bytes | bytearray) -> str:
 _XLAT = str.maketrans({
     "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ħ": "h", "Ħ": "H",
     "ı": "i", "İ": "I", "œ": "oe", "Œ": "OE", "ŋ": "n", "Ŋ": "N",
+    # la «schwa» del azerí (Qarabağ: Mahmudov, Məmmədov…): sin descomposición, salía «?»
+    "ə": "a", "Ə": "A",
     # ESCANDINAVAS Y GERMÁNICAS. Son latin-1, así que se colaban CRUDAS en el fichero —y
     # Dinamic no las escribió jamás: cero apariciones de øØæÆåÅßþÞ en los 38.384 nombres de
     # 6.0 Oro, frente a 119 «ü» y 117 «ö», que sí usa. Las equivalencias son LAS SUYAS, sacadas
@@ -91,7 +93,14 @@ def _to_latin1(s: str) -> str:
 _XLAT_IMPORT = str.maketrans({
     "ø": "o", "Ø": "O", "å": "aa", "Å": "Aa", "æ": "ae", "Æ": "Ae",
     "ß": "ss", "ẞ": "SS", "þ": "th", "Þ": "Th", "ð": "d", "Ð": "D",
+    # la «ý» checa y eslovaca: una sola en los 23.265 jugadores de PCF2001 (Cmilanský) y ninguna en 2000; Dinamic
+    # escribía «y» (el editor de 2001 hace lo mismo)
+    "ý": "y", "Ý": "Y",
+    "ə": "a", "Ə": "A",          # ver `_XLAT`: así ya sale bien en el editor, no solo al escribir
 })
+# «å» es «aa» en los nombres noruegos y daneses (así los tiene el juego: Haaland, Nygaard, Baardsen), pero en sueco y
+# finés se lee «o» abierta y se escribe sin doblar: Åström → «Astrom», no «Aastrom» (el editor de 2001 hace lo mismo).
+_A_SENCILLA = {"suecia", "finlandia"}
 
 
 def pliega_letras(s: str) -> str:
@@ -112,10 +121,17 @@ def pliega_letras(s: str) -> str:
     return (s or "").translate(_XLAT).translate(_XLAT_IMPORT)
 
 
-def de_fuera(s: str) -> str:
+def de_fuera(s: str, pais: str = "") -> str:
     """Texto que viene de una fuente externa, con las letras que el juego no usa ya cambiadas
-    por las que él mismo usaba. Ver `_XLAT_IMPORT`."""
-    return (s or "").translate(_XLAT_IMPORT)
+    por las que él mismo usaba. Ver `_XLAT_IMPORT`. `pais` (nombre, como lo da la fuente) decide la «å»: sencilla
+    en sueco y finés, doble en el resto."""
+    s = s or ""
+    if pais and "å" in s.lower():
+        import unicodedata
+        p = "".join(c for c in unicodedata.normalize("NFD", pais.lower()) if not unicodedata.combining(c))
+        if p.strip() in _A_SENCILLA:
+            s = s.replace("å", "a").replace("Å", "A")
+    return s.translate(_XLAT_IMPORT)
 
 
 def encode(text: str) -> bytes:

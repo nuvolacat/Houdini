@@ -12,6 +12,7 @@ El **año de inicio de temporada** es una global limpia: struct fecha en `0x8C8B
 """
 from __future__ import annotations
 
+import collections
 import struct
 
 # (país refdata, etiqueta, offset de fichero, nº de equipos) — temporada 99
@@ -52,10 +53,15 @@ PLAYABLE_COUNTRIES = (22, 30, 36, 2, 24)
 _YEAR_WRITE_IMM = (0xB0F0 + 4, 0xB1D8 + 4, 0x2EB4C5 + 4)
 
 
+def divisiones(manager: bytes | None = None) -> list[tuple[int, str, int, int]]:
+    """Las divisiones (país, etiqueta, offset, plazas) de ESTE ejecutable: las de `DIVISIONS`."""
+    return list(DIVISIONS)
+
+
 def division_map(manager: bytes) -> dict[int, tuple[int, str]]:
     """{código de equipo → (país, etiqueta de división)} para los 5 países jugables."""
     out: dict[int, tuple[int, str]] = {}
-    for pais, label, off, n in DIVISIONS:
+    for pais, label, off, n in divisiones(manager):
         for i in range(n):
             code = struct.unpack_from("<H", manager, off + i * 2)[0]
             if code and code not in out:      # 1ª aparición manda (evita duplicados de relleno)
@@ -63,9 +69,9 @@ def division_map(manager: bytes) -> dict[int, tuple[int, str]]:
     return out
 
 
-def divisions_of_country(pais: int) -> list[str]:
-    """Etiquetas de división de un país jugable, en orden."""
-    return [label for p, label, _, _ in DIVISIONS if p == pais]
+def divisions_of_country(pais: int, manager: bytes | None = None) -> list[str]:
+    """Etiquetas de división de un país jugable, en orden (las de ese ejecutable, si se da)."""
+    return [label for p, label, _, _ in divisiones(manager) if p == pais]
 
 
 # (país, etiqueta) -> (offset de fichero, nº de plazas)
@@ -78,7 +84,7 @@ def read_divisions(manager: bytes) -> list[tuple[int, str, list[int]]]:
     import struct as _s
     out = []
     n = len(manager)
-    for pais, label, base, count in DIVISIONS:
+    for pais, label, base, count in divisiones(manager):
         if base + count * 2 > n:
             continue
         codes = [_s.unpack_from("<H", manager, base + i * 2)[0] for i in range(count)]
@@ -98,17 +104,19 @@ _DIV_ALIASES: dict[tuple[int, str], str] = {
 }
 
 
-def _div_offset(pais: int, label: str) -> tuple[int, int] | None:
+def _div_offset(pais: int, label: str, manager: bytes | None = None) -> tuple[int, int] | None:
+    """(offset, plazas) de una división."""
+    tabla = _DIV_OFFSET if manager is None else {(p, l): (o, n) for p, l, o, n in divisiones(manager)}
     key = (pais, label)
-    if key in _DIV_OFFSET:
-        return _DIV_OFFSET[key]
+    if key in tabla:
+        return tabla[key]
     alt = _DIV_ALIASES.get(key)
-    if alt is not None and (pais, alt) in _DIV_OFFSET:
-        return _DIV_OFFSET[(pais, alt)]
+    if alt is not None and (pais, alt) in tabla:
+        return tabla[(pais, alt)]
     return None
 
 
-def set_divisions(manager: bytes, tables: list[tuple[int, str, list[int]]]) -> bytes:
+def set_divisions(manager: bytes, tables: list[tuple[int, str, list[int]]], filiales=()) -> bytes:
     """Reescribe las tablas de división del MANAGER.EXE. `tables` = lista de
     (país, etiqueta, [códigos en orden de clasificación]). Escribe cada array u16
     in-place en su offset; rellena hasta el nº de plazas y pone 0 en las que sobren.
@@ -121,16 +129,16 @@ def set_divisions(manager: bytes, tables: list[tuple[int, str, list[int]]]) -> b
     # vez, para que un equipo no acabe en dos divisiones: ver `rellena_divisiones`.
     escribir = []
     for pais, label, codes in tables:
-        slot = _div_offset(pais, label)
+        slot = _div_offset(pais, label, manager)
         if slot is None:
             continue    # división desconocida para este MANAGER.EXE → se ignora
         off, n = slot
         escribir.append((off, n, codes))
-    escribe_divisiones(b, escribir)
+    escribe_divisiones(b, escribir, frozenset(filiales or ()))
     return bytes(b)
 
 
-# ── CALENDARIO (solo PCF2001) ────────────────────────────────────────────────────────────
+# ── CALENDARIO (PCF2001 y, desde el 23-nov-2026, PCF7 Plus) ────────────────────────────────────────────────────────────
 #
 # El calendario de las ligas EXTRANJERAS de 2001 no es una tabla de datos: es CÓDIGO. El
 # ejecutable trae instrucciones `mov word [dir], <id>` que rellenan el cuadro de partidos, y el
@@ -141,8 +149,8 @@ def set_divisions(manager: bytes, tables: list[tuple[int, str, list[int]]]) -> b
 # La tabla de offsets (`refdata/pcf2001_calendario.json`) no se incluye en este repositorio:
 # si no está, el calendario no se toca.
 #
-# España y Argentina NO tienen calendario compilado —su liga la sortea el juego al empezar—, así
-# que no aparecen aquí y no se toca nada suyo.
+# España NO tiene calendario compilado —su liga la sortea el juego al empezar— y no aparece aquí. Argentina sí lo tiene
+# en su Primera (ver `pcf2001_calendario_propio.json`); su Primera B todavía no está mapeada.
 _CALENDARIO: dict | None = None
 
 
@@ -157,6 +165,26 @@ def _calendario() -> dict:
             _CALENDARIO = {int(k): v for k, v in json.loads(f.read_text(encoding="utf-8")).items()}
         except Exception:  # noqa: BLE001
             _CALENDARIO = {}
+        # PCF 7 Plus: sus ligas extranjeras también llevan el calendario compilado (doce funciones, una por
+        # división, con `mov word [esp+d], <club>` y `mov r32, <club>`). Hasta el 23-nov-2026 solo se parcheaba el del
+        # 2001 y en el 7 la tabla de la división quedaba con los clubes de hoy y los partidos con los de 1999 (foro:
+        # el Forest, en la Premier, jugaba la First y puntuaba en la Premier). El fichero sale de
+        # una herramienta propia que lee el ejecutable; las claves son offsets de tabla del exe del 7, que no coinciden con los del 2001.
+        # PCF 2001, lo que faltaba: Serie C1 A y B y la Primera de Argentina SÍ llevan calendario compilado (Argentina
+        # no se lo sortea, como se creía: 19 jornadas en código). Mapa propio, sacado del ejecutable.
+        fp = pathlib.Path(__file__).parent.parent / "refdata" / "pcf2001_calendario_propio.json"
+        try:
+            for k, v in json.loads(fp.read_text(encoding="utf-8")).items():
+                _CALENDARIO.setdefault(int(k), v)
+        except Exception:  # noqa: BLE001
+            pass
+        f7 = pathlib.Path(__file__).parent.parent / "refdata" / "pcf7_calendario.json"
+        try:
+            for _tam, tablas in json.loads(f7.read_text(encoding="utf-8")).items():
+                for k, v in tablas.items():
+                    _CALENDARIO.setdefault(int(k), v)
+        except Exception:  # noqa: BLE001
+            pass
     return _CALENDARIO
 
 
@@ -172,6 +200,43 @@ def _calendario() -> dict:
 # inferiores) no se encuentran así y se quedaban con los equipos viejos.
 CUP_SLOTS: dict[int, list[int]] = {}
 
+# Copas que NO juegan los filiales (regla del juego, y la que aplica el editor de 2001): Copa del
+# Rey y Copa de Alemania. `CUP_SIN_FILIALES` = {tamaño del exe: offsets de sus plazas}; cada
+# edición registra las suyas igual que en `CUP_SLOTS`.
+COPAS_SIN_FILIALES = frozenset({"copa_rey_final", "copa_rey_1", "copa_rey_2", "copa_de_1", "copa_de_2"})
+CUP_SIN_FILIALES: dict[int, set[int]] = {}
+
+
+# COPAS POR RONDAS que se traducen CLUB A CLUB (27-oct-2026). La Copa de la Liga inglesa («CCCUP»,
+# 100 plazas) y la Copa de Italia («CITALIA», 122 con separadores a 0) estaban sin mapear a
+# propósito porque no se entiende su estructura por rondas (ver `FDI_TABLES`). Pero DENTRO llevan
+# copias exactas de la Second, la Premier y la Serie B, que `escribe_divisiones` sí actualizaba,
+# así que quedaban A MEDIAS: en un mod real la CCCUP tenía al Man City dos veces y a equipos de
+# Premier, Second y Third en la ronda de la First (foro: cuelgues entre las semanas 6
+# y 8 de la Premier, y el Man City y el Fulham «en la First»). No hace falta entender las rondas:
+# cada club de fábrica se cambia por el que ocupa HOY su plaza en la tabla de su división, así que
+# la copa conserva su forma —también sus repeticiones de fábrica— con los equipos de ahora.
+# Comprobado sobre el ejecutable de fábrica: las 100 plazas de la CCCUP y las 120 no nulas de la
+# CITALIA son clubes de las divisiones de su país. Clave = tamaño del ejecutable (PCF7 Plus).
+COPAS_POR_PLAZA: dict[int, list[tuple[int, int]]] = {
+    4939776: [(0x49D2D4, 100), (0x49E170, 122)],
+}
+
+
+def _traduce_copas_por_plaza(b: bytearray, fabrica, copas) -> None:
+    """`fabrica` = [(offset, plazas, códigos de fábrica)] de las divisiones escritas y `copas` =
+    [(offset, plazas, códigos de fábrica)] de `COPAS_POR_PLAZA`, leídos ANTES de escribir nada."""
+    traduccion: dict[int, int] = {}
+    for off, n, viejos in fabrica:
+        for v, w in zip(viejos, struct.unpack_from(f"<{n}H", bytes(b[off:off + n * 2]))):
+            if v and v != 0xFFFF and w:
+                traduccion.setdefault(v, w)
+    for off, n, viejos in copas:
+        for i, v in enumerate(viejos):
+            w = traduccion.get(v)
+            if w is not None:
+                struct.pack_into("<H", b, off + i * 2, w)
+
 
 def _clubes_en(b: bytearray, tablas) -> set:
     """Los clubes que hoy ocupan las divisiones que se van a reescribir."""
@@ -185,7 +250,7 @@ def _clubes_en(b: bytearray, tablas) -> set:
     return out
 
 
-def _cambia_en_copas(b: bytearray, salen: list, entran: list) -> None:
+def _cambia_en_copas(b: bytearray, salen: list, entran: list, filiales=frozenset()) -> None:
     """Mete en las copas a los clubes que ENTRAN en la división y saca a los que SALEN.
 
     Va por MEMBRESÍA, no plaza a plaza. Es la diferencia entre que funcione y que destroce la
@@ -201,12 +266,61 @@ def _cambia_en_copas(b: bytearray, salen: list, entran: list) -> None:
     if not (salen and entran):
         return
     cambio = dict(zip(sorted(salen), sorted(entran)))
-    for co in CUP_SLOTS.get(len(b), ()):
-        if co + 2 > len(b):
-            continue
-        nuevo = cambio.get(struct.unpack_from("<H", b, co)[0])
-        if nuevo is not None:
-            struct.pack_into("<H", b, co, nuevo)
+    # un FILIAL que sube no entra en la Copa del Rey ni en la de Alemania: el que sale conserva
+    # su plaza (es un club que existe) y «Configurar copa» la rehace bien después
+    sin_filiales = CUP_SIN_FILIALES.get(len(b), set()) if filiales else set()
+    # COPA A COPA: el que entra puede estar YA en la copa. La F.A. Cup lleva clubes de fuera de
+    # la Liga (Conference) que no están en ninguna división; si la actualización mete a uno de
+    # ellos en la Third, el que sale se cambiaba por él y la copa lo tenía DOS veces — Fleetwood,
+    # Stanley, Stevenage y Rovers en un mod real, y el juego colgado en las semanas 18-20, cuando
+    # entran los de Premier (foro). En ese caso el que sale conserva su plaza: es
+    # un club que existe, igual que los de fuera de la Liga que la copa ya traía.
+    for slots in CUP_TABLES.get(len(b), ()):
+        slots = [co for co in slots if co + 2 <= len(b)]
+        actuales = [struct.unpack_from("<H", b, co)[0] for co in slots]
+        presentes = set(actuales)
+        for co, viejo in zip(slots, actuales):
+            nuevo = cambio.get(viejo)
+            if nuevo is not None and nuevo in filiales and co in sin_filiales:
+                continue
+            if nuevo is not None and nuevo not in presentes:
+                struct.pack_into("<H", b, co, nuevo)
+
+
+def _sin_repetidos_en_copas(b: bytearray, antes: dict, salen: list) -> None:
+    """Ningún club dos veces en la misma copa.
+
+    La F.A. Cup lleva DENTRO copias exactas de la Second y la Third, que se reescriben con las
+    divisiones nuevas, y además clubes de fuera de la Liga. Cuando la actualización sube a uno de
+    esos a la Third (Fleetwood, Stanley, Stevenage, Rovers en un mod real), la copia lo trae y su
+    plaza de fuera de la Liga lo sigue teniendo: dos veces en la copa, y el juego colgado en las
+    semanas 18-20, cuando entran los de Premier (foro; 13 de 84 mods de PCF7).
+
+    De las plazas repetidas se cambia la que NO se ha tocado en esta pasada —la de fuera de la
+    Liga— por un club que estaba en esa copa y se ha quedado fuera (primero los que han salido de
+    las divisiones): el que bajó ocupa el sitio del que subió."""
+    for g in CUP_TABLES.get(len(b), ()):
+        g = [co for co in g if co + 2 <= len(b)]
+        vals = {co: struct.unpack_from("<H", b, co)[0] for co in g}
+        presentes = set(vals.values())
+        # solo clubes que ESTABAN en esta copa y se han quedado fuera: así son de su país (con
+        # todos los que salen de las divisiones se colaban clubes españoles en la F.A. Cup)
+        libres = list(dict.fromkeys(antes[co] for co in g if co in antes
+                                    and antes[co] not in presentes and antes[co] not in (0, 0xFFFF)))
+        libres.sort(key=lambda c: c not in salen)       # primero los que han bajado de división
+        vistos: dict[int, list[int]] = {}
+        for co in g:
+            if vals[co] and vals[co] != 0xFFFF:
+                vistos.setdefault(vals[co], []).append(co)
+        de_fabrica = collections.Counter(antes[co] for co in g if co in antes)
+        for code, plazas in vistos.items():
+            if len(plazas) <= max(1, de_fabrica[code]):
+                continue          # sin repetir, o repetido ya antes (hay copas que lo traen así)
+            quietas = [co for co in plazas if antes.get(co) == code] or plazas[1:]
+            for co in quietas[:len(plazas) - max(1, de_fabrica[code])]:
+                if not libres:
+                    return
+                struct.pack_into("<H", b, co, libres.pop(0))
 
 
 def _pon_plaza(b: bytearray, off: int, i: int, code: int) -> None:
@@ -281,7 +395,63 @@ def rellena_divisiones(b: bytearray, tablas) -> None:
         puestos.add(elegido)
 
 
-def escribe_divisiones(b: bytearray, escribir) -> None:
+# ── LIGAS EXTRANJERAS EN EL MODO MANAGER ───────────────────────────────────────────────────────
+#
+# En una partida de MANAGER (solo se dirigen equipos españoles) las ligas de Inglaterra, Italia,
+# Alemania y Francia no salen de las tablas de división: el juego usa una clase de liga
+# simplificada que carga sus equipos con instrucciones `mov word [lista], <código>` compiladas,
+# una por plaza y en el mismo orden que la tabla (como el calendario del 2001). Con solo las
+# tablas parcheadas, el Euromanager tenía las divisiones del mod y el Manager las de fábrica
+# (foro). Se copia cada tabla, ya escrita, a sus inmediatos.
+#
+# Clave = tamaño del ejecutable (PCF7 Plus): [(tabla, plazas, offset del 1er inmediato)]. Los
+# demás se encuentran recorriendo el código (`_inmediatos_manager`). Comprobado sobre el
+# ejecutable de fábrica: las 12 listas coinciden plaza a plaza con su tabla (28-oct-2026).
+INMEDIATOS_MANAGER: dict[int, list[tuple[int, int, int]]] = {
+    4939776: [
+        (0x49D994, 20, 0x1AD8DD),   # Premier League
+        (0x49D6A0, 24, 0x1ADB6F),   # First Division
+        (0x49DA6C, 24, 0x1ADE5F),   # Second Division
+        (0x49DBC4, 24, 0x1AE10F),   # Third Division
+        (0x49E294, 18, 0x1AC87D),   # Serie A
+        (0x49E3E8, 20, 0x1ACD0D),   # Serie B
+        (0x49E490, 18, 0x1AD270),   # Serie C1 · Girone A
+        (0x49E4B4, 18, 0x1AD450),   # Serie C1 · Girone B
+        (0x4A0370, 18, 0x1AED3D),   # Bundesliga 1
+        (0x4A03F4, 18, 0x1AEF6D),   # Bundesliga 2
+        (0x4A0108, 18, 0x1AE62D),   # Ligue 1
+        (0x4A01A8, 20, 0x1AE84D),   # Ligue 2
+    ],
+}
+
+
+def _inmediatos_manager(b, primero: int, n: int) -> list[int] | None:
+    """Offsets de los `n` inmediatos de una lista: `primero` y, tras él, el de cada
+    `66 C7 44 <sib> FE <imm16>` (mov word [base + índice - 2], imm16) a menos de 40 bytes.
+    None si el código no tiene esa forma (otro ejecutable)."""
+    if bytes(b[primero - 5:primero - 2]) != b"\x66\xc7\x44" and bytes(b[primero - 3:primero]) != b"\x66\xc7\x00":
+        return None
+    offs = [primero]
+    while len(offs) < n:
+        i = b.find(b"\x66\xc7\x44", offs[-1] + 2, offs[-1] + 40)
+        if i < 0 or b[i + 4] != 0xFE:
+            return None
+        offs.append(i + 5)
+    return offs
+
+
+def sincroniza_ligas_manager(b: bytearray) -> None:
+    """Copia cada tabla de división extranjera a la lista compilada del modo Manager."""
+    for tabla, n, primero in INMEDIATOS_MANAGER.get(len(b), ()):
+        offs = _inmediatos_manager(b, primero, n)
+        if offs is None:
+            continue
+        codigos = bytes(b[tabla:tabla + n * 2])
+        for k, o in enumerate(offs):
+            b[o:o + 2] = codigos[k * 2:k * 2 + 2]
+
+
+def escribe_divisiones(b: bytearray, escribir, filiales=frozenset()) -> None:
     """Rellena todas las divisiones (`rellena_divisiones`) y lleva cada cambio a sus copias de
     copa nacional (`_replica`). `escribir` = [(offset, plazas, códigos)].
 
@@ -289,6 +459,10 @@ def escribe_divisiones(b: bytearray, escribir) -> None:
     división podía coincidir con la ORIGINAL de otra —basta con que el plan suba a Primera a
     toda la Segunda de fábrica— y la copia la pisaba: dos divisiones idénticas."""
     vivos = {off for off, _n, _c in escribir}
+    fabrica = [(off, n, list(struct.unpack_from(f"<{n}H", bytes(b[off:off + n * 2]))))
+               for off, n, _c in escribir if off + n * 2 <= len(b)]
+    copas_plaza = [(o, n, list(struct.unpack_from(f"<{n}H", bytes(b[o:o + n * 2]))))
+                   for o, n in COPAS_POR_PLAZA.get(len(b), ()) if o + n * 2 <= len(b)]
     copias = []
     for off, n, _codes in escribir:
         original = bytes(b[off:off + n * 2])
@@ -299,14 +473,41 @@ def escribe_divisiones(b: bytearray, escribir) -> None:
             i = b.find(original, i + 1)
         copias.append((off, n, original, pos))
     antes = _clubes_en(b, escribir)
+    copas_antes = {co: struct.unpack_from("<H", b, co)[0]
+                   for g in CUP_TABLES.get(len(b), ()) for co in g if co + 2 <= len(b)}
     rellena_divisiones(b, escribir)
-    _cambia_en_copas(b, sorted(antes - _clubes_en(b, escribir)),
-                     sorted(_clubes_en(b, escribir) - antes))
+    salen = sorted(antes - _clubes_en(b, escribir))
+    _cambia_en_copas(b, salen, sorted(_clubes_en(b, escribir) - antes), frozenset(filiales or ()))
     for off, n, original, pos in copias:
         nuevo = bytes(b[off:off + n * 2])
         if nuevo != original:
             for i in pos:
                 b[i:i + n * 2] = nuevo
+    _sin_repetidos_en_copas(b, copas_antes, salen)
+    _sin_filiales_nuevos(b, copas_antes, frozenset(filiales or ()))
+    _traduce_copas_por_plaza(b, fabrica, copas_plaza)
+    sincroniza_ligas_manager(b)
+
+
+def _sin_filiales_nuevos(b: bytearray, antes: dict, filiales: frozenset) -> None:
+    """Ningún filial NUEVO en la Copa del Rey ni en la de Alemania. Además de `_cambia_en_copas`,
+    el filial puede colarse por la réplica byte a byte (en 2001 el bloque de 1ª y 2ª de la Copa del
+    Rey es copia de la Segunda): la plaza vuelve al club que tenía, que sigue existiendo. Los que ya
+    venían de fábrica no se tocan."""
+    sin = CUP_SIN_FILIALES.get(len(b), set())
+    if not (filiales and sin):
+        return
+    for g in CUP_TABLES.get(len(b), ()):
+        g = [co for co in g if co in sin and co + 2 <= len(b)]
+        if not g:
+            continue
+        vals = {co: struct.unpack_from("<H", b, co)[0] for co in g}
+        for co in g:
+            viejo = antes.get(co)
+            if vals[co] in filiales and viejo is not None and viejo != vals[co] \
+                    and viejo not in filiales and viejo not in vals.values():
+                struct.pack_into("<H", b, co, viejo)
+                vals[co] = viejo
 
 
 def rellena_tabla(b: bytearray, off: int, n: int, codes) -> None:
@@ -623,10 +824,27 @@ EURO7_SLOTS: list[int] = [
     0x1C4E70, 0x1C4E95,
 ]
 
+# --- COPA DE LA UEFA DE LA 1ª TEMPORADA (foro, 31-oct-2026) ----------------------
+# `euro7` NO es toda Europa: son la Copa de Europa (previa + entrada directa) y poco más. Los
+# de la UEFA salen de OTRA lista compilada, de 80 plazas, en la rutina que arranca la partida
+# (VA 0x5CD71D-0x5CDB1C): 80 `mov word ptr [reg+2·i], <código>`, las 64 primeras de 12 bytes y
+# las 16 últimas de 15 (el desplazamiento pasa a 32 bits). De fábrica, las plazas 39, 59 y 62
+# son At. Madrid (12), Deportivo (2) y Celta (15): justo la UEFA española que un usuario no lograba
+# cambiar tocando la Copa del Rey. Solo cuenta la PRIMERA temporada: al acabarla, el juego la
+# rehace con las clasificaciones (0x5CD419-0x5CD653). El lanzador traduce estas plazas como
+# inmediatos vivos (lee el MANAGER.EXE del mod). `imm` = fin de la instrucción − 2.
+UEFA7_SLOTS: list[int] = (
+    [0x1CD72B + 12 * i for i in range(39)] + [0x1CD8FF]
+    + [0x1CD913 + 12 * i for i in range(24)]
+    + [0x1CDA36 + 15 * i for i in range(16)]
+)
+
 FDI_TABLES: dict[int, list[dict]] = {
     4939776: [                                   # PCF 7
-        {"key": "euro7", "label": "Participantes europeos (Copa de Europa / UEFA / Recopa)",
+        {"key": "euro7", "label": "Copa de Europa — participantes (previa y entrada directa)",
          "slots": EURO7_SLOTS},
+        {"key": "uefa7", "label": "Copa de la UEFA — participantes (1ª temporada)",
+         "slots": UEFA7_SLOTS},
         # COPAS Y TROFEOS: offsets del trabajo de josewolf22 (foro, vía peu7510), verificados
         # uno a uno contra el binario — 17/17 dan equipos válidos, y el contenido es el real
         # del 99/00: la Intercontinental es Man Utd vs Palmeiras, la Supercopa de España
@@ -695,6 +913,19 @@ CUP_SLOTS.update({
     tam: [t["off"] + 2 * i for t in lista if t.get("sigue_liga") for i in range(t["n"])]
     for tam, lista in FDI_TABLES.items()
 })
+# …y las mismas plazas agrupadas por copa (las rondas de la Copa del Rey van juntas: un club no
+# puede estar en las dos), para no repetir un club dentro de su copa (ver `_cambia_en_copas`).
+CUP_TABLES: dict[int, list[list[int]]] = {}
+for _tam, _lista in FDI_TABLES.items():
+    _grupos: dict[str, list[int]] = {}
+    for _t in _lista:
+        if _t.get("sigue_liga"):
+            _k = _t["key"]                 # copa_rey_1 + copa_rey_2 = una copa; los finalistas, aparte
+            _grupos.setdefault(_k.rsplit("_", 1)[0] if _k[-1].isdigit() else _k,
+                               []).extend(_t["off"] + 2 * i for i in range(_t["n"]))
+    CUP_TABLES[_tam] = list(_grupos.values())
+    CUP_SIN_FILIALES[_tam] = {_t["off"] + 2 * i for _t in _lista
+                              if _t["key"] in COPAS_SIN_FILIALES for i in range(_t["n"])}
 
 
 def table_offsets(t: dict) -> list[int]:
@@ -707,17 +938,44 @@ def table_offsets(t: dict) -> list[int]:
     return [t["off"] + 2 * i for i in range(t["n"])]
 
 
+# Etiquetas de ronda (12-dic-2026): la F.A. Cup de PCF7 tiene el mismo reparto por rondas que la de
+# 2001 (comprobado: Third, Second, 32 de fuera de la Liga, Premier y First, completas y en ese orden)
+# y la Copa del Rey va en sus tres tablas.
+RONDAS: dict[int, dict[str, list[tuple[str, int]]]] = {
+    4939776: {
+        "fa_cup": [("Third Division", 24), ("Second Division", 24), ("Fuera de la Liga", 32),
+                   ("Premier League", 20), ("First Division", 24)],
+        "copa_rey_final": [("Finalista", 2)],
+        "copa_rey_2": [("1ª y 2ª", 42)],
+        "copa_rey_1": [("2ªB", 67)],
+    },
+}
+
+
+def _etiquetas(bloques: list[tuple[str, int]]) -> list[str]:
+    out = []
+    for nombre, n in bloques:
+        if nombre == "Finalista":
+            out += ["Finalista 1 (campeón del año anterior)", "Finalista 2"][:n]
+        else:
+            out += [f"{nombre} · {i + 1}" for i in range(n)]
+    return out
+
+
 def tables_read(manager: bytes) -> list[dict] | None:
     lista = FDI_TABLES.get(len(manager))
     if lista is None:
         return None
+    rondas = RONDAS.get(len(manager), {})
     out = []
     for t in lista:
         offs = table_offsets(t)
         if any(o + 2 > len(manager) for o in offs):
             continue
+        et = _etiquetas(rondas[t["key"]]) if t["key"] in rondas else None
         out.append({"key": t["key"], "label": t["label"],
-                    "pointers": [struct.unpack_from("<H", manager, o)[0] for o in offs]})
+                    "pointers": [struct.unpack_from("<H", manager, o)[0] for o in offs],
+                    "slot_labels": et if et and len(et) == len(offs) else None})
     return out
 
 
@@ -792,7 +1050,7 @@ FDI_LIMITS: dict[int, list[dict]] = {
 # la usan también otras clases que no tienen nada que ver con el cupo (en PCF7, una de 9; la de
 # `mov eax, 3` la comparten 107 tablas y solo 49 son del cupo). Subir el cupo a 10 cambiaba esos
 # otros valores: en PCF7 la pantalla de elegir equipo pintaba diez grupos de 2ªB y los botones
-# tapaban «Seguir» (foro, #295).
+# tapaban «Seguir» (foro).
 #
 # Ahora la función original NO se toca. En el relleno de NOPs que el compilador deja detrás de
 # ella (10 bytes, comprobado) se escribe una copia propia `mov eax, N; ret` y SOLO las ranuras de
@@ -961,3 +1219,63 @@ def set_continents(manager: bytes, comp: dict[int, list[int]]) -> bytes:
             codes += [0] * (n - len(codes))
             out[off:off + n] = bytes(codes)
     return bytes(out)
+
+
+# ───────────────────────── fallos del juego original que destapan los mods ─────────────────────────
+# (desplazamiento en el fichero, bytes originales, bytes nuevos, qué arregla). Solo se aplican si en ese sitio están
+# EXACTAMENTE los originales (MANAGER.EXE de PCF7 Plus); si no, no se toca nada.
+ARREGLOS = [
+    (0xD7673,
+     bytes.fromhex("33c08b34918b4b10668b46703bc10f852a030000"),
+     bytes.fromhex("8b34910fb7467085c074093b43100f852a030000"),
+     "Tras cada partido el juego recorre la plantilla de cada equipo y, si un jugador figura como de OTRO equipo, "
+     "busca ese equipo (0x4ce2c0) y lo usa sin comprobar que exista (0x4d74e0, 0x4d6080). Con un jugador de equipo 0 "
+     "(se ve en mods ampliados: un cedido o fichado de un club que no está en las competiciones) la búsqueda da NULL "
+     "y el juego se cierra con «Por alguna razón el manager no ha podido continuar» en el «Análisis en proceso» "
+     "(foro). Ahora el jugador de equipo 0 cuenta como de la plantilla en la que está."),
+    # Un arreglo de VARIAS partes va entero o no va: la primera salta a código nuevo, y sin la segunda saltaría al vacío.
+    ([(0xD79BC, bytes.fromhex("8bf88bcfe81bfbffff"), bytes.fromhex("e93f2f350090909090")),
+      (0x42A900, bytes(22), bytes.fromhex("85c00f84c6d0caff8bf88bcfe8cfcbcaffe9afd0caff")),
+      (0x208, None, 0x429916)],
+     None, None,
+     "El mismo recorrido de arriba, cuando el jugador figura como de un equipo que NO EXISTE (no el 0: un código que "
+     "ya no está en la base, por ejemplo un club borrado o cambiado de código con la partida empezada). La búsqueda "
+     "(0x4ce2c0) da NULL igual y el juego se cierra en el mismo «Análisis en proceso» (foro, jornada "
+     "23 de la segunda temporada). En el sitio no caben los 4 bytes de la comprobación, así que salta a 22 bytes de "
+     "código nuevo en el hueco que queda al final de .text (0x82A900; se amplía su VirtualSize para que entre): si la "
+     "búsqueda da NULL sigue con el jugador siguiente (0x4d79ce); si no, hace lo de siempre y vuelve (0x4d79c5)."),
+    ([(0xAFCE7, bytes.fromhex("8b542414817a10de260000"), bytes.fromhex("e934ac3700909090909090")),
+      (0x42A920, bytes(24), bytes.fromhex("8b54241485d20f843a54c8ff817a10de260000e9ba53c8ff")),
+      (0x208, None, 0x429938)],
+     None, None,
+     "Al acabar un partido el juego mira qué jugadores se pueden convocar (0x4af950: recorre TODOS los jugadores de la "
+     "base y, para cada uno, busca su club con 0x4ce2c0). Si el club de un jugador no existe, la búsqueda da NULL y el "
+     "juego lo usa igual (0x4afce7), y se cierra con «Por alguna razón el manager no ha podido continuar» en el "
+     "«Análisis en proceso» (foro: su partida no tiene ningún jugador de la plantilla en ese caso, pero sí "
+     "alguno suelto de la base). Ahora salta a 24 bytes nuevos al final de .text (0x82A920): si el club no existe, el "
+     "jugador no es convocable (0x4afd66); si existe, hace la comparación de siempre y vuelve (0x4afcf2)."),
+]
+
+
+_VS_FABRICA = 0x4298F2   # VirtualSize de .text del MANAGER.EXE de PCF7 Plus
+
+
+def _vs_ok(b: bytearray, o: int, n: int) -> bool:
+    """El VirtualSize está como de fábrica o como lo dejó otro de estos arreglos (nunca más allá del hueco)."""
+    return o + 4 <= len(b) and _VS_FABRICA <= int.from_bytes(b[o:o + 4], "little") <= 0x429FFF
+
+
+def arregla_fallos(mb: bytes) -> tuple[bytes, list[str]]:
+    """El MANAGER.EXE con los ARREGLOS que le correspondan, y la lista de los aplicados."""
+    b = bytearray(mb)
+    hechos = []
+    for off, orig, nuevo, motivo in ARREGLOS:
+        partes = off if isinstance(off, list) else [(off, orig, nuevo)]
+        if all(_vs_ok(b, o, n) if v is None else (o + len(v) <= len(b) and b[o:o + len(v)] == v) for o, v, n in partes):
+            for o, v, n in partes:
+                if v is None:   # VirtualSize de .text: como mínimo n (varios arreglos ponen código en el mismo hueco)
+                    b[o:o + 4] = max(n, int.from_bytes(b[o:o + 4], "little")).to_bytes(4, "little")
+                else:
+                    b[o:o + len(n)] = n
+            hechos.append(motivo)
+    return bytes(b), hechos

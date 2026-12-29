@@ -1,4 +1,4 @@
-"""Equipación del SIMULADOR de PC Fútbol 5 y 6 — dibujarla y volver a guardarla.
+"""Equipación del SIMULADOR de PCF 5 y 6 — dibujarla y volver a guardarla.
 
 A diferencia de las ediciones FDI (7/2000/2001), donde la equipación es un GIF que se enseña
 tal cual, aquí NO hay ninguna imagen: cada equipo tiene 192 bytes en `DATSIM.PKF`
@@ -153,3 +153,103 @@ def png_to_kit(png: bytes, base: bytes, palette) -> bytes:
             px = im.getpixel((round(a + (j + 0.5) * franja), _MED_Y + _MED_H // 2))
             out[MEDIAS + i * 3 + j] = _indice(px, palette)
     return bytes(out)
+
+
+# --- La CAMISETITA de las clasificaciones (RIDIESC) ----------------------------------------
+# RIDIESC no es un escudo: es una camiseta con pantalón de 17×20 que el juego enseña en las
+# clasificaciones. 778 de las 794 de 6.0 Oro tienen EXACTAMENTE esta silueta (contorno con el
+# negro visible, índice 135, y fondo transparente, índice 0). Un editor de la comunidad lleva
+# una por equipación de su catálogo (`eqNNNN.rd`, la misma de fábrica en un lienzo de 19×21) y la
+# exporta como RIDIESC; para los equipos añadidos nosotros poníamos el escudo.
+#   # contorno · c camiseta · p pantalón · . transparente
+_RIDI = (
+    ".................",
+    "...###########...",
+    "..#ccccccccccc#..",
+    ".#ccccccccccccc#.",
+    "#ccccccccccccccc#",
+    "#ccccccccccccccc#",
+    ".#ccccccccccccc#.",
+    "..##ccccccccc##..",
+    "...#ccccccccc#...",
+    "...#ccccccccc#...",
+    "...#ccccccccc#...",
+    "...###########...",
+    "...#ppppppppp#...",
+    "...#ppppppppp#...",
+    "...#ppppppppp#...",
+    "...#ppppppppp#...",
+    "...#pppp#pppp#...",
+    "...#pppp#pppp#...",
+    "...#####.#####...",
+    ".................",
+)
+RIDI_TAM = (17, 20)
+_NEGRO_VISIBLE = 135
+_VERDES = (16, 73, 129)            # los tres verdes que Dinamic no usa en los escudos
+
+
+def _bmp_paleta_juego(indices: list[int], size) -> bytes:
+    """BMP de 8 bits con la paleta de los escudos del juego a partir de los índices."""
+    from PIL import Image
+
+    from ..codec import image as IMG
+    im = Image.new("P", size, 0)
+    im.putpalette(IMG._palette())
+    im.frombytes(bytes(indices))
+    buf = io.BytesIO()
+    im.save(buf, format="BMP")
+    return buf.getvalue()
+
+
+def ridi_desde_rd(rd: bytes) -> bytes:
+    """La camisetita del catálogo (`eqNNNN.rd`, 19×21) al tamaño del juego (17×20).
+
+    Los índices del `.rd` son ya los del juego (los de su cabecera no se usan: el juego pinta
+    con su propia paleta), y la camiseta va arriba a la izquierda, así que basta con recortar."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(rd))
+    if im.mode != "P" or im.width < RIDI_TAM[0] or im.height < RIDI_TAM[1]:
+        raise ValueError("camisetita no reconocida")
+    im = im.crop((0, 0) + RIDI_TAM)
+    return _bmp_paleta_juego(list(im.tobytes()), RIDI_TAM)
+
+
+def ridi_desde_kit(kit: bytes, palette) -> bytes:
+    """Camisetita de clasificación (17×20) dibujada con los colores de una equipación.
+
+    La camiseta toma la textura del simulador (rejilla 16×8: rayas, franjas…) columna a columna
+    y el pantalón el tono claro de su rampa; cada color va al más parecido de la paleta de los escudos, sin el
+    transparente ni los verdes que Dinamic no usa. `palette` = la del simulador (DATSIM)."""
+    from ..codec import image as IMG
+    if len(kit) < KIT_LEN:
+        raise ValueError(f"una equipación son {KIT_LEN} bytes, no {len(kit)}")
+    ep = IMG._palette()
+    destino = [i for i in range(1, 256) if i not in _VERDES]
+    cache: dict = {}
+
+    def juego(idx_sim: int) -> int:
+        if idx_sim not in cache:
+            r, g, b = palette[idx_sim][:3]
+            if max(r, g, b) - min(r, g, b) < 12 and min(r, g, b) >= 180:
+                r = g = b = 255        # el blanco del simulador va sombreado (190): es blanco
+            cache[idx_sim] = min(destino, key=lambda i: (ep[i * 3] - r) ** 2 + (ep[i * 3 + 1] - g) ** 2
+                                 + (ep[i * 3 + 2] - b) ** 2)
+        return cache[idx_sim]
+
+    w, h = RIDI_TAM
+    filas_cam = [y for y, fila in enumerate(_RIDI) if "c" in fila]
+    out = []
+    for y, fila in enumerate(_RIDI):
+        for x, ch in enumerate(fila):
+            if ch == "#":
+                out.append(_NEGRO_VISIBLE)
+            elif ch == "c":
+                f = (filas_cam.index(y) * FILAS) // len(filas_cam)
+                c = min(COLS - 1, max(0, x - 1))
+                out.append(juego(kit[f * COLS + c]))
+            elif ch == "p":
+                out.append(juego(kit[PANTALON]))     # el tono claro de su rampa
+            else:
+                out.append(0)
+    return _bmp_paleta_juego(out, (w, h))

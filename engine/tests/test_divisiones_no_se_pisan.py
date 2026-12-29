@@ -8,8 +8,8 @@ documenta `pcf7_manager.rellena_divisiones`.
 Pasaba de verdad: «Nacional B» de Argentina estaba mapeada con **20 plazas** cuando la tabla es
 de **16** (Primera B Interior), y las cuatro que sobraban caían sobre Primera B Metropolitana,
 que empieza justo donde acaba la otra. Y Argentina es jugable en PCF2001, así que el import la
-recoloca de verdad. Encontrado el 21-sep-2026 comparando con el mapa del editor de
-pcfutbolmania y leyendo el binario.
+recoloca de verdad. Encontrado el 21-sep-2026 comparando con el mapa de un editor de
+la comunidad y leyendo el binario.
 
 Este test no mira Argentina: mira TODAS las tablas de TODAS las ediciones, que es lo que hace
 falta para que no vuelva a colarse ninguna.

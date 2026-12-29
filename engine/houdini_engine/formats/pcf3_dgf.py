@@ -289,9 +289,51 @@ def append_group(data: bytes, grupo: bytes) -> "tuple[bytes, int]":
 # vieja: como cada imagen guarda la suya, es seguro, y una foto de estadio metida a la fuerza en
 # la paleta de otra sale con colores que no son.
 
-def replace_image(data: bytes, im: dict, png: bytes) -> bytes:
-    """Contenedor con la imagen `im` sustituida por `png` (reescalado a sus medidas)."""
+# COLOCACIÓN DE LOS ESCUDOS como la de Dinamic (medido en LIG94951/LIG94952.DGF, 27-dic-2026):
+#   · el de 48×64: el dibujo mide de mediana 42-43×57-59 y lleva una SOMBRA gris claro (207,207,207; 203 en
+#     2ª) desplazada (+1, +1) —(+2, +2) en algunos—; escudo+sombra van CENTRADOS con ~2 px de aire por lado
+#     (izquierda 2-2,5, arriba 2-3, derecha y abajo 2,5-4 contando la sombra);
+#   · el GRANDE no tiene lienzo fijo: la imagen mide lo que el escudo (de 105×173 a 139×152) y lo llena sin
+#     margen arriba ni abajo en 39 de 39. Como el hueco no cambia de tamaño, se encaja centrado sin margen.
+#     (Su gris oscuro de la derecha no es una sombra regular: no se imita.)
+# Antes se ESTIRABA el PNG al hueco: con el aire del lienzo el Atlético ocupaba 35×46 del 48×64 y
+# uno ancho (Leverkusen) salía deformado. Ahora: fuera el aire y encajado sin deformar (foro).
+# {tipo: (margen por lado, desplazamiento de la sombra o None)}
+MARGEN_ESCUDO = {"esc": (2, (1, 1)), "escbig": (0, None)}
+SOMBRA_RGB = (207, 207, 207)
+
+
+def escudo_encajado(png: bytes, w: int, h: int, margen: int, sombra: tuple[int, int] | None = None) -> bytes:
+    """PNG w×h con el escudo sin aire (`image.recorta_aire`), encajado sin deformar en el lienzo menos
+    `margen` por lado (y menos la `sombra`, que se pinta detrás desplazada) y centrado; el resto,
+    transparente (al convertir va al blanco del fondo)."""
+    from PIL import Image
+
+    from ..codec.image import guard_image, prepara_escudo
+    dx, dy = sombra or (0, 0)
+    src = guard_image(Image.open(BytesIO(png))).convert("RGBA")
+    # sin aire, sin contorno oscuro y escalado con el alfa (sin halo): `image.prepara_escudo`
+    esc = prepara_escudo(src, (max(1, w - 2 * margen - dx), max(1, h - 2 * margen - dy)))
+    x, y = (w - esc.width - dx) // 2, (h - esc.height - dy) // 2
+    lienzo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    if sombra:
+        forma = esc.getchannel("A").point(lambda v: 255 if v >= 128 else 0)
+        lienzo.paste(SOMBRA_RGB + (255,), (x + dx, y + dy), forma)
+    # borde DURO (alfa ≥ 128 o nada, como el MINIESC de PCF 4): el antialias sobre blanco dejaba casi-blancos
+    # alrededor que la paleta de 16 separa del blanco del fondo y se veían como motas
+    esc.putalpha(esc.getchannel("A").point(lambda v: 255 if v >= 128 else 0))
+    lienzo.alpha_composite(esc, (x, y))
+    out = BytesIO()
+    lienzo.save(out, "PNG")
+    return out.getvalue()
+
+
+def replace_image(data: bytes, im: dict, png: bytes, escudo: str | None = None) -> bytes:
+    """Contenedor con la imagen `im` sustituida por `png` (reescalado a sus medidas). `escudo` ("esc" o
+    "escbig"): es un escudo y se coloca como los de Dinamic (`escudo_encajado`) en vez de estirarlo."""
     from ..codec import pcf4_image as IMG
+    if escudo in MARGEN_ESCUDO:
+        png = escudo_encajado(png, im["w"], im["h"], *MARGEN_ESCUDO[escudo])
     nuevo = IMG.encode_palfile_exact(png, im["w"], im["h"])
     if len(nuevo) != im["size"]:
         raise ValueError(f"la imagen nueva ocuparía {len(nuevo)} bytes y el hueco es de {im['size']}")

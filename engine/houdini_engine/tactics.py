@@ -186,3 +186,62 @@ def preset_shape(name: str) -> list[dict] | None:
             p["dem"] = 1 if i == 0 else (t.get(f"Dem{i + 1}") or 0)
         return shape
     return None
+
+
+# ── once coherente con la táctica (petición del foro) ───────────────────────────
+def lineas_huecos(prof: list, tipos: list, fijas: list | None = None,
+                  conteo: tuple | None = None) -> list[int]:
+    """Línea (0 POR · 1 DEF · 2 MED · 3 DEL) de cada uno de los 11 huecos de la táctica dibujada. El hueco i es el
+    sitio del jugador con slot i+1 (el 0, el portero).
+
+    · `fijas` (11 valores): la línea ya se sabe —en v5/6 sale de las demarcaciones de la táctica (`Dem2..Dem11` del
+      mdb o `infer_demarcations`)—, se devuelve tal cual.
+    · Si no, se ordenan los 10 huecos de campo por PROFUNDIDAD (`prof`, la x de repliegue: 0 = portería propia) y
+      los más retrasados son defensas, los siguientes medios y los más adelantados delanteros. Cuántos de cada uno lo
+      da `conteo` (D, M, F) si la táctica es una formación con nombre; si no, la composición del propio once
+      (`tipos` = tipo 0-3 del que ocupa cada hueco). Con la geometría sola no basta: en 2000/2001 las formaciones
+      de serie no van ordenadas por líneas y sus dibujos mezclan alturas (el 4-2-3-1 no se distingue de un 4-2-4).
+      Los empates de profundidad se resuelven a favor de quien ya está: no se marca mal a nadie por un empate."""
+    if fijas and len(fijas) == 11 and all(f in (0, 1, 2, 3) for f in fijas):
+        return [0] + [int(f) for f in fijas[1:]]
+    if len(prof) < 11 or len(tipos) < 11:
+        return []
+    campo = list(range(1, 11))
+    if conteo and len(conteo) == 3 and sum(conteo) == 10:
+        d, m, _f = (int(x) for x in conteo)
+    else:
+        t = [tipos[i] for i in campo]
+        d, f = t.count(1), t.count(3)
+        m = 10 - d - f                          # medios y los que no son de campo (un portero de más)
+    orden = sorted(campo, key=lambda i: (float(prof[i] or 0), tipos[i] if tipos[i] in (1, 2, 3) else 2))
+    out = [0] * 11
+    for k, i in enumerate(orden):
+        out[i] = 1 if k < d else 2 if k < d + m else 3
+    return out
+
+
+def recoloca_once(tipos: list, lineas: list) -> list[int]:
+    """Nuevo orden de los 11 titulares para que cada uno quede en un hueco de su línea, moviendo lo MENOS posible:
+    devuelve `orden` tal que el que va al hueco h es el que estaba en `orden[h]`. Quien ya está bien no se mueve;
+    los demás pasan a un hueco libre de su línea (en el orden en que estaban) y, si no queda ninguno (más defensas
+    que huecos de defensa en una formación fija), al primero libre. Un portero de campo pasa a la portería."""
+    n = len(tipos)
+    if n != 11 or len(lineas) != 11:
+        return list(range(n))
+    orden: list = [None] * 11
+    libres_j = []
+    for h in range(11):
+        if tipos[h] == lineas[h]:
+            orden[h] = h
+        else:
+            libres_j.append(h)
+    huecos_libres = [h for h in range(11) if orden[h] is None]
+    for j in list(libres_j):                    # primero, cada uno a un hueco de su línea
+        h = next((h for h in huecos_libres if lineas[h] == tipos[j]), None)
+        if h is not None:
+            orden[h] = j
+            huecos_libres.remove(h)
+            libres_j.remove(j)
+    for j, h in zip(libres_j, huecos_libres):   # lo que no cabe, donde quede
+        orden[h] = j
+    return orden

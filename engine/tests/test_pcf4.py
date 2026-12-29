@@ -1,4 +1,4 @@
-"""Tests del formato de PC Fútbol 4.0/4.5 contra los DBC reales.
+"""Tests del formato de PCF 4.0/4.5 contra los DBC reales.
 
 Los DBC del juego no se versionan; los tests se saltan si no están en
 `gamedata/pcf4/DBDAT/`.

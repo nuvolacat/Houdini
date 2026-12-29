@@ -39,13 +39,13 @@ MINIBAND_SIZE = (14, 10)
 ESTADIO_SIZE = (320, 240)
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def _palette(name: str) -> list[int]:
     data = json.loads((_REFDIR / f"pcf7_palette_{name}.json").read_text())
     return (data + [0] * 768)[:768]
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def _palette_image(name: str) -> Image.Image:
     pal = Image.new("P", (1, 1))
     pal.putpalette(_palette(name))
@@ -93,6 +93,9 @@ def to_game_bmp(image_bytes: bytes, size: tuple[int, int], *,
     La transparencia se aplana sobre `flatten` (por defecto negro = transparente).
     `flat=True` (escudos/banderas): aplana ruido/JPEG antes de mapear para evitar puntitos
     (mediana suave + MEDIANCUT → regiones planas). Ver detalle en `codec/image.py`."""
+    if flat and encaja:                            # ESCUDO: sin huecos transparentes por dentro
+        from .image import rellena_huecos_escudo
+        image_bytes = rellena_huecos_escudo(image_bytes)
     src = Image.open(BytesIO(image_bytes))
     alpha = None
     if src.mode in ("RGBA", "LA", "P"):

@@ -43,7 +43,7 @@ def find_palettes(d: bytes) -> list[list[tuple[int, int, int]]]:
 def default_palette_index(filename: str, offset: int, n_palettes: int) -> int:
     """Paleta por defecto de una imagen GFX. El fichero NO indica qué paleta usa cada imagen (lo
     decide el código del juego); por defecto la 0. Excepción portada de FUTBOL_RELOAD: el banner de
-    GFX02 ("PC FÚTBOL", logo Dinamic y su zona, offsets 380000-530000) usa la paleta 8 (que es la
+    GFX02 (rótulo del juego, logo Dinamic y su zona, offsets 380000-530000) usa la paleta 8 (que es la
     paleta compartida de ese banner ya embebida en el propio GFX02)."""
     fn = filename.upper()
     if not fn.endswith(".DAT"):
@@ -113,7 +113,7 @@ def best_palette_index(d: bytes, off: int, w: int, h: int,
 
 def find_images(d: bytes, mn: int = 4, mx: int = 700) -> list[tuple[int, int, int]]:
     """[(offset, ancho, alto)] de las imágenes Familia A del contenedor. Límites mn/mx GENEROSOS:
-    el tope antiguo de 320 EXCLUÍA las imágenes GRANDES — el logo grande "PC FUTBOL" del menú
+    el tope antiguo de 320 EXCLUÍA las imágenes GRANDES — el rótulo grande del juego del menú
     (640×115, GFX02 idx 176) y la columna VERTICAL de escudos de la Liga + LFP (94×365, idx 229).
     Máximo REAL medido en todo PCF4 GFX = 640 ancho × 365 alto; con 1024 hay margen de sobra para
     verticales/pantallas completas sin cortar ninguna. El guard real contra basura es `need <= n`

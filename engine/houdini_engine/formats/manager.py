@@ -353,7 +353,7 @@ RULES = [
      "Primera respeta la caja de la base (mínimo 75 M), pero en Segunda usa una tabla fija según "
      "la media de la plantilla (la caja solo sirve para bajarlo) y en Segunda B te deja entre 75 "
      "y 84 M. Con esto Segunda y Segunda B usan la caja que pongas, como Primera. Validado en el "
-     "código del juego, todavía no jugando (foro, #322)."),
+     "código del juego, todavía no jugando (foro)."),
 ]
 # Reglas que solo existen en unas ediciones: en las demás NO se enseñan (ni en gris), porque
 # allí no hay nada que arreglar. La caja ya manda en 5.0/6.0, que usan el presupuesto tal cual.
@@ -396,11 +396,11 @@ RESTRICTIONS: dict[int, dict[str, list]] = {
         "extranjeros_alinear": [(0xE554, "75", "EB"), (0x69ADB, "76", "EB"),
                                 (0xDA7D, "0F8451010000", "909090909090")],
     },
-    2617344: {                                   # PC Fútbol 6.0 (build de CD, sin Oro)
+    2617344: {                                   # PCF 6.0 (build de CD, sin Oro)
         # Offsets de KeksPatch (su tabla trae este build con el TAMAÑO exacto, 2.617.344),
         # verificados 10/10 contra nuestro ejecutable: en los diez sitios están los bytes de
         # fábrica que su tabla dice. Además cuatro de ellos coinciden con los que habíamos
-        # localizado por nuestra cuenta desensamblando el entorno del parche de 6.0 Oro
+        # localizado por nuestra cuenta leyendo el código del entorno del parche de 6.0 Oro
         # (con una herramienta de búsqueda de patrones), lo que los confirma por dos vías independientes — y de
         # paso descartó un falso positivo de esa búsqueda (0xA4CEE, otra rutina parecida).
         "extranjeros_fichar": [(0x516ED, "74", "EB"), (0x7F664, "74", "EB"),
@@ -409,7 +409,7 @@ RESTRICTIONS: dict[int, dict[str, list]] = {
         "extranjeros_alinear": [(0xE4D4, "75", "EB"), (0x6C1FB, "76", "EB"),
                                 (0xD9CD, "0F8459010000", "909090909090")],
         # El año de nacimiento NO está en KeksPatch: este sitio lo localizamos nosotros con
-        # una búsqueda de patrones (patrón único; el entorno desensambla igual que en 6.0 Oro:
+        # una búsqueda de patrones (patrón único; el entorno es el mismo código que en 6.0 Oro:
         # `push 5` · `call` · `mov ecx,[global]` · `mov edx,[esp+0x28]`). Los bytes de
         # fábrica son los esperados. PENDIENTE DE VALIDAR EN LA VM.
         "nacimiento": [(0xB45FF, "D007", "FFFF")],
@@ -433,9 +433,9 @@ RESTRICTIONS: dict[int, dict[str, list]] = {
         # Al recuperarlo, buscar el patrón estructural 53 55 8B CE E8 ?? ?? 00 00 84 C0
         # 0F 84 ?? ?? 00 00 33 C9 33 C0 8A 4B y NOPear sus 6 bytes de salto.
     },
-    4939776: {                                   # PC Fútbol 7 — MISMA comprobación de año
+    4939776: {                                   # PCF 7 — MISMA comprobación de año
         "nacimiento": [(0xC8E72, "D007", "FFFF")],
-        # Caja de la partida nueva (11-oct-2026, foro #322). FUN_004ba350 normaliza el dinero de
+        # Caja de la partida nueva (11-oct-2026). FUN_004ba350 normaliza el dinero de
         # cada club: `cmp ecx, 0x3EA` (2ªB → 75-84 M fijos) en VA 0x4BA462 y `cmp ecx, 0x3E9`
         # (Segunda → tope T[categoría por media], tabla de floats en 0x83C808) en VA 0x4BA4AD.
         # Cambiando el id de liga del `cmp` por uno que no existe (0xFFFF) esas dos ramas no
@@ -1004,9 +1004,9 @@ def tournament_lists_write(data: bytearray, values: dict[str, list[int]]) -> int
 # quitan neutralizando un salto, estos son NÚMEROS: funciones minúsculas del tipo
 # `mov eax, N; ret` que devuelven el tope. Se cambia el inmediato y ya.
 #
-# Los publicó el hilo "Modificando Restricciones" de pcfutbolmania para la 5.0 BASE
+# Los publicó la comunidad para la 5.0 BASE
 # (manager de 2.507.264 bytes, donde casan exactamente;
-# ojo, el hilo da 0x53045 para los extracomunitarios y el bueno es 0x53050).
+# ojo, la fuente da 0x53045 para los extracomunitarios y el bueno es 0x53050).
 # En NUESTRO 5.0 Oro las mismas funciones están en otro sitio: se localizaron por su
 # patrón —la racha 6, 4, 3, 1 con idéntica separación entre ellas (0x20 y 0x10)— y
 # aparece una sola vez en el fichero.

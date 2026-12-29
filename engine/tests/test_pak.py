@@ -1,4 +1,4 @@
-"""Contenedor de imágenes `.pak` de PC Fútbol 2000/2001.
+"""Contenedor de imágenes `.pak` de PCF 2000/2001.
 
 Cubre los DOS modos de cifrado de ruta: XOR incremental (PCF2000) y texto plano
 (PCF2001). Se salta si no está el gamedata (gitignored).

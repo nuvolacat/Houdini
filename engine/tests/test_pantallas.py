@@ -1,4 +1,4 @@
-"""Pantallas PKF de PC Fútbol 7 (Recursos/Img/DAT): índice, paletas, render e import in-place."""
+"""Pantallas PKF de PCF 7 (Recursos/Img/DAT): índice, paletas, render e import in-place."""
 from pathlib import Path
 
 import pytest

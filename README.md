@@ -55,8 +55,8 @@ para modificar sin romper nada.
 | PC Calcio | `calcio-en-curso.md` (en curso) |
 | Común | `reglas-de-oro.md`, `escudos.md`, `mod-formato.md` |
 
-La wiki va por delante del motor: el código de `engine/` es el de octubre de 2026 y todavía no incluye los lectores
-de PCF Selección Española, PC Basket ni las reglas del ejecutable documentadas después.
+El motor de `engine/` corresponde a Houdini 1.26.1228.1925 e incluye los lectores de PCF Selección Española y de
+PC Basket. Las reglas del ejecutable de PCF 7 y de PCF 2001 descritas en la wiki no están en el motor publicado.
 
 ---
 

@@ -120,11 +120,24 @@ def _nearest(pal: list[tuple[int, int, int]], rgb: tuple[int, int, int]) -> int:
 
 
 def encode_frame(d: bytearray, f: Frame, png: bytes,
-                 palette: list[tuple[int, int, int]]) -> None:
+                 palette: list[tuple[int, int, int]], escudo: bool = False) -> None:
     """Reescribe (in-place) los píxeles del frame con `png` (escalado a su tamaño exacto).
-    Alfa < 128 → índice 0 (transparente). Conserva el tamaño → offsets intactos."""
+    Alfa < 128 → índice 0 (transparente). Conserva el tamaño → offsets intactos.
+
+    `escudo=True` (el escudo del partido de PCF 3, `1.EMP`…`20.EMP`): no se estira. Fuera el aire
+    transparente (`image.recorta_aire`) y se encaja sin deformar PEGADO ARRIBA A LA IZQUIERDA, que es
+    como están los de Dinamic: medido en los 20 de PCF 3.0 (27-dic-2026), el escudo empieza en x=0 e
+    y=0 y llena el alto; lo que sobra de ancho queda a la derecha (de 43 a 48 en marcos de 48). Antes
+    un lienzo con aire se estiraba al marco (foro)."""
     import io
-    src = Image.open(io.BytesIO(png)).convert("RGBA").resize((f.ancho, f.alto), Image.LANCZOS)
+    src = Image.open(io.BytesIO(png)).convert("RGBA")
+    if escudo:
+        from ..codec.image import prepara_escudo
+        esc = prepara_escudo(src, (f.ancho, f.alto))   # sin aire, sin contorno oscuro y sin halo
+        src = Image.new("RGBA", (f.ancho, f.alto), (0, 0, 0, 0))
+        src.paste(esc, (0, 0))
+    else:
+        src = src.resize((f.ancho, f.alto), Image.LANCZOS)
     sp = src.load()
     cache: dict = {}
     for plano in range(4):

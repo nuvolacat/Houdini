@@ -1,4 +1,4 @@
-"""Codec IFF ILBM y contenedor `PCFTEX*.DAT`/`LGR.DAT` del launcher de PC Fútbol 4.0.
+"""Codec IFF ILBM y contenedor `PCFTEX*.DAT`/`LGR.DAT` del launcher de PCF 4.0.
 
 Verifica el round-trip: decodificar cada imagen y re-inyectarla debe re-decodificar
 pixel-perfecto, y (salvo alguna que no comprima tan ajustado como el original) conservar

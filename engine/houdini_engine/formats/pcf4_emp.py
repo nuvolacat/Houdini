@@ -92,11 +92,39 @@ def _nearest(pal: list[tuple[int, int, int]], rgb: tuple[int, int, int]) -> int:
     return bi
 
 
+# COLOCACIÓN como la de Dinamic (medido en los 234 `ESCUDOS/EQ95NNNN.EMP` de PCF 4.0, 27-dic-2026):
+#   · el escudo NO llena el 52×65: ancho mediana 43 (p90 45), alto mediana 48 y 55 en los alargados;
+#   · lleva SOMBRA verde oscuro (0,65,0) desplazada (+3, +2) en 209 de 234 (el índice 143 de la paleta);
+#   · el conjunto escudo+sombra va centrado en horizontal (márgenes 3|3 los más comunes) y en vertical
+#     centrado o 1-2 px más arriba (arriba − abajo = −2 en 51, −1 en 29, 0 en 21).
+# Antes se ESTIRABA el PNG entero al 52×65: con el aire del lienzo el Atlético ocupaba 38×47
+# y uno ancho (Leverkusen) salía deformado. Ahora: fuera el aire (`image.recorta_aire`), encajado sin
+# deformar en 44×56 y con su sombra (foro, 27-dic-2026). El italiano (32×45, sin muestras en el
+# repo) va a escala: caja 27×39 y sombra (+2, +1).
+_CAJA = {(52, 65): ((44, 56), (3, 2)), (32, 45): ((27, 39), (2, 1))}
+SOMBRA_RGB = (0, 65, 0)
+
+
+def coloca_escudo(src: Image.Image, w: int, h: int) -> tuple[Image.Image, Image.Image, tuple[int, int]]:
+    """(escudo encajado, máscara de su sombra, posición del escudo) en un lienzo w×h, como Dinamic."""
+
+    from ..codec.image import prepara_escudo
+    (bw, bh), (dx, dy) = _CAJA.get((w, h), ((round(w * 44 / 52), round(h * 56 / 65)), (3, 2)))
+    esc = prepara_escudo(src, (bw, bh))          # sin aire, sin contorno oscuro y sin halo
+    tw, th = esc.width + dx, esc.height + dy
+    pos = ((w - tw) // 2, max(0, (h - th) // 2 - 1))
+    forma = esc.getchannel("A").point(lambda v: 255 if v >= 128 else 0)
+    sombra = Image.new("L", (w, h), 0)
+    sombra.paste(forma, (pos[0] + dx, pos[1] + dy))
+    return esc, sombra, pos
+
+
 def encode(original_emp: bytes, source_png: bytes,
-           bg_index: int = 0) -> bytes:
+           bg_index: int = 0, estira: bool = False) -> bytes:
     """Genera un `.EMP` nuevo: conserva cabecera y cola del `original_emp` y sustituye la región de
-    píxeles por `source_png` (escalado a las dims del original — 52×65 o 32×45 — y llevado a la paleta
-    del simulador). Los píxeles transparentes van a `bg_index` (0 = negro/fondo)."""
+    píxeles por `source_png` llevado a la paleta del simulador y colocado como los de Dinamic
+    (`coloca_escudo`: sin aire, sin deformar, centrado y con sombra). Los píxeles transparentes van a
+    `bg_index` (0 = negro/fondo). `estira=True`: lo de antes (el PNG entero estirado al lienzo)."""
     w, h = _dims(original_emp)
     pixels = w * h
     if len(original_emp) < HEADER + pixels:
@@ -106,14 +134,25 @@ def encode(original_emp: bytes, source_png: bytes,
     pal = palette()
 
     src = Image.open(__import__("io").BytesIO(source_png)).convert("RGBA")
-    src = src.resize((w, h), Image.LANCZOS)
+    sombra = None
+    if estira:
+        src = src.resize((w, h), Image.LANCZOS)
+    else:
+        esc, sombra, pos = coloca_escudo(src, w, h)
+        src = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        src.paste(esc, pos)
     sp = src.load()
+    sm = sombra.load() if sombra is not None else None
+    i_sombra = _nearest(pal, SOMBRA_RGB)
 
     idx = [[bg_index] * w for _ in range(h)]
     for row in range(h):
         for col in range(w):
             r, g, b, a = sp[col, row]
-            idx[row][col] = bg_index if a < 128 else _nearest(pal, (r, g, b))
+            if a >= 128:
+                idx[row][col] = _nearest(pal, (r, g, b))
+            elif sm is not None and sm[col, row]:
+                idx[row][col] = i_sombra
 
     out = bytearray(header)
     out += bytes(idx[row][col] for (row, col) in _interleave_positions(w, h))

@@ -59,31 +59,19 @@ def test_entries_lista_los_nombres_reales():
         assert ext.upper() in ("BMP", "GIF"), n
 
 
-def test_la_extension_no_se_puede_dar_por_supuesta():
-    """EL FALLO QUE ROMPÍA 6.0 ORIGINAL. Escribíamos siempre `E96NNNNN.BMP`, pero medido en
-    `gamedata` la convención cambia por edición y por contenedor:
-
-        5.0 / 5.0 Oro / 6.0 Oro   MINIENTR y BIGENTR   .BMP, prefijo 96
-        6.0 original              BIGENTR              .BMP, prefijo 96
-        6.0 original              MINIENTR             .GIF, prefijos 95 Y 96  (104 fotos)
-
-    O sea que en 6.0 original le metíamos al MINIENTR entradas NUEVAS con una extensión que
-    el juego nunca pide y un formato que ahí no usa. Por eso el nombre se lee del contenedor.
-    """
-    combinaciones = set()
-    for ed in ("pcf5", "pcf5oro", "pcf6", "pcf6oro"):
-        for cont in ("MINIENTR", "BIGENTR"):
-            ruta = os.path.join(RAIZ, "gamedata", ed, f"{cont}.PKF")
-            if not os.path.exists(ruta):
-                continue
-            with open(ruta, "rb") as f:
-                nombres = IM.entries(f.read())
-            for n in nombres:
-                combinaciones.add((n.rsplit(".", 1)[-1].upper(), n[1:3]))
-    if not combinaciones:
-        pytest.skip("sin bases de v5/6 en gamedata")
-    assert ("GIF", "95") in combinaciones, "el MINIENTR de 6.0 original son GIF con prefijo 95"
-    assert ("BMP", "96") in combinaciones, "y el resto BMP con prefijo 96"
+def test_minientr_de_6_es_el_de_la_base_de_datos():
+    """El CD de 6.0 trae DOS `MINIENTR.PKF`: el de `DBDAT\\` (50 fotos `E96NNNNN.BMP`, el que usa la ficha
+    del entrenador) y el de `INFOFUT\\` (104 GIF con prefijos 95 y 96, el de Infofútbol). Hasta el
+    12-dic-2026 la gamedata de 6.0 llevaba el de Infofútbol, y al editar una foto de entrenador se
+    descargaba ESE fichero a `DBDAT\\`, encima del bueno. Por eso se creyó que «el MINIENTR de 6.0
+    original son GIF»: no lo es. Igualmente el nombre se sigue leyendo del contenedor."""
+    ruta = os.path.join(RAIZ, "gamedata", "pcf6", "MINIENTR.PKF")
+    if not os.path.exists(ruta):
+        pytest.skip("sin la base de 6.0 en gamedata")
+    with open(ruta, "rb") as f:
+        nombres = IM.entries(f.read())
+    assert len(nombres) == 50
+    assert {(n.rsplit(".", 1)[-1].upper(), n[1:3]) for n in nombres} == {("BMP", "96")}
 
 
 def test_sustituir_no_toca_la_forma_del_indice():

@@ -5,7 +5,7 @@ extraída de las plantillas oficiales). El editor de referencia no repacka los
 contenedores PKF: coloca **BMP sueltos** en DBDAT\\NANOESC\\, \\MINIESC\\,
 \\RIDIESC\\ (escudos, `eq{96|97}{ptr_equipo:04d}.bmp`) y \\MINIFOTO\\ (fotos,
 `j{96|97}{ptr_jugador:05d}.bmp`), que el juego lee como override. Convención de
-fotos confirmada por el tutorial de PC Futbolpedia (ej.: puntero 2528 -> j9602528.bmp;
+fotos confirmada por el tutorial de una wiki de la comunidad (ej.: puntero 2528 -> j9602528.bmp;
 en v5 los punteros >19999 no muestran foto). Este módulo convierte una imagen
 cualquiera a ese formato.
 
@@ -104,6 +104,236 @@ def _negro_visible(img: "Image.Image", opaco: "Image.Image") -> "Image.Image":
     return Image.composite(Image.new("RGB", img.size, _NEGRO_VISIBLE), img, zona)
 
 
+_UMBRAL_HUECO_TENUE = 64   # 2ª pasada de `rellena_huecos_escudo`: lo de alfa ≥ 64 ya cierra un hueco
+
+
+def rellena_huecos_escudo(image_bytes: bytes) -> bytes:
+    """Pinta de BLANCO los huecos transparentes INTERIORES de un escudo (los que no tocan el borde).
+
+    Muchos escudos de internet llegan con el blanco quitado, dejándolo transparente también DENTRO del dibujo:
+    las franjas y la banda del Málaga, el fondo del Eibar, el blanco del Madrid, del Betis o del
+    Getafe (foro). Al pasarlo al juego, lo transparente se aplana sobre negro = índice 0 =
+    TRANSPARENTE, y el escudo sale agujereado. Los de Dinamic no tienen ni un hueco: solo el fondo de
+    fuera es índice 0. Se rellena la zona transparente que NO está conectada con el borde (relleno
+    desde fuera, 4-vecinos); el fondo de alrededor sigue transparente. Sin huecos → los mismos bytes.
+
+    Dos pasadas: con alfa < 128 (la de siempre) y con alfa < `_UMBRAL_HUECO_TENUE`. TM también deja
+    SEMITRANSPARENTE lo casi blanco (la espada del Real Valladolid, alfa ~45-95, y el borde
+    suavizado de las franjas, ~100-126): con el corte en 128 esas líneas no cerraban nada y las
+    franjas blancas se escapaban al fondo por ahí (foro: «escudos transparentes»). En la
+    segunda pasada lo semitransparente hace de pared; se rellena la unión de las dos."""
+    from PIL import ImageChops, ImageDraw, ImageFilter
+    try:
+        im = guard_image(Image.open(BytesIO(image_bytes)))
+        if im.mode not in ("RGBA", "LA", "P"):
+            return image_bytes
+        im = im.convert("RGBA")
+    except Exception:  # noqa: BLE001  (lo que no se pueda leer lo rechazará quien convierte)
+        return image_bytes
+    a = im.getchannel("A")
+    if a.getextrema()[0] >= 128:
+        return image_bytes
+    w, h = im.size
+
+    def _huecos(umbral: int):
+        m = Image.new("L", (w + 2, h + 2), 255)          # marco de 1 px: el exterior queda conectado
+        m.paste(a.point(lambda v: 255 if v < umbral else 0), (1, 1))
+        ImageDraw.floodfill(m, (0, 0), 128)              # 128 = fondo de fuera; 255 = hueco interior
+        return m.crop((1, 1, w + 1, h + 1)).point(lambda v: 255 if v == 255 else 0)
+    huecos = ImageChops.lighter(_huecos(128), _huecos(_UMBRAL_HUECO_TENUE))
+    if not huecos.getbbox():
+        return image_bytes
+    huecos = huecos.filter(ImageFilter.MaxFilter(3))     # +1 px: el antialias del borde del hueco
+    blanco = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    blanco.paste((255, 255, 255, 255), mask=huecos)
+    out = BytesIO()
+    Image.alpha_composite(blanco, im).save(out, "PNG")
+    return out.getvalue()
+
+
+def recorta_aire(im: "Image.Image") -> "Image.Image":
+    """La imagen recortada a la caja de lo OPACO (alfa ≥ 128, el corte de siempre): fuera el aire
+    transparente de alrededor de un escudo. Sin canal alfa, sin nada opaco o sin aire → la misma.
+
+    Por qué (27-dic-2026): muchos escudos de internet vienen en un lienzo de
+    139×181 con aire alrededor —el del Atlético ocupa 102×130— y al encajar el LIENZO en el hueco del
+    juego el escudo encogía. Los de Dinamic llenan su caja. Lo usan los conversores de escudos de
+    PCF 3, PCF 4 y PC Basket (en 5.0/6.0/7.0/2000/2001 lo hace el conversor de escudos)."""
+    if "A" not in im.getbands():
+        return im
+    caja = im.getchannel("A").point(lambda v: 255 if v >= 128 else 0).getbbox()
+    if not caja or caja == (0, 0) + im.size:
+        return im
+    return im.crop(caja)
+
+
+# ── contorno oscuro y halo (27-dic-2026) ──────────────────────────────────────────────────────────
+# Los escudos convertidos llevaban un borde oscuro que los de Dinamic no tienen. Dos causas:
+#  · HALO: el borde suavizado (alfa intermedio) se mezclaba con negro al escalar —el Escudero aplana el alfa
+#    sobre negro ANTES de `-resize`, y Pillow escala RGBA sin premultiplicar, así que el negro de los píxeles
+#    transparentes se cuela en el borde—. Se ve en el Real Madrid y el Leverkusen. Arreglo, SIEMPRE: escalar
+#    antes con el alfa premultiplicado (`escala_con_alfa`) y dejar el alfa binario (≥ 128 → opaco).
+#  · CONTORNO DIBUJADO: algunos PNG traen un anillo negro opaco alrededor (Barça, Real
+#    Sociedad). Dinamic no lo pone. Se quita por defecto si está claro (`quita_contorno`); la casilla «Mantener el
+#    contorno del escudo» de Houdini Desktop lo deja (`pon_mantener_contorno`).
+_MANTENER_CONTORNO = [False]
+
+
+def mantener_contorno() -> bool:
+    """Opción global (una sola app y un solo usuario en Desktop): True = no se quita el contorno oscuro."""
+    return _MANTENER_CONTORNO[0]
+
+
+def pon_mantener_contorno(si: bool) -> None:
+    _MANTENER_CONTORNO[0] = bool(si)
+
+
+_NEGRO_CONTORNO = 70        # «casi negro»: los TRES canales por debajo (el azul marino del Atlético no lo es)
+_GRIS_CONTORNO = 120        # el suavizado del anillo hacia fuera (gris oscuro): se va con él si lo toca
+_GROSOR_CONTORNO = 0.035    # tope de grosor del anillo: 3,5 % del lado menor del escudo (ver `quita_contorno`)
+_V4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def quita_contorno(im: "Image.Image") -> "Image.Image":
+    """Quita el CONTORNO OSCURO dibujado alrededor del escudo (RGBA, ya sin aire), o lo deja ENTERO si no está
+    claro qué es contorno. Nunca a medias (27-dic-2026: más vale contorno que restos).
+
+    1. Anillo: al menos el 60 % de los píxeles opacos que tocan el fondo de fuera son casi negros (los tres
+       canales < 70). TM: Barça, Athletic y Juventus 100 %, Real Sociedad 98 %; Madrid, Atlético, Valencia y
+       Leverkusen 0 % → no se tocan. El azul marino del Atlético (3,24,112) no es «casi negro» por canal.
+    2. El contorno es una REGIÓN CONECTADA: todo lo casi negro que se alcanza desde el fondo de fuera pasando
+       solo por casi negro (inundación). Un trazo negro que toca el anillo (la cruz de una corona, unas puntas)
+       entra entero en la región: se quita entero o se queda entero, nunca a trozos.
+    3. Tope de grosor: si la inundación llega a más de un 3,5 % del lado menor desde fuera, se ha metido en el
+       diseño (letras, rayas, costuras) → INDECISO → contorno entero. Medido (profundidad máxima de la
+       inundación en TM, lado menor): Barça 4 px de 139 (2,9 %), Athletic 3 de 117 (2,6 %): son anillos y se
+       quitan. Real Sociedad 92 de 130 (entra por la corona y el balón) y Juventus 16 de 114 (sus rayas negras
+       llegan al borde) → se quedan con su contorno.
+    4. Sin restos: el gris oscuro del suavizado que toca la región se va con ella, y si al quitarla queda alguna
+       isla suelta (opaco que ya no toca el escudo) o sigue habiendo oscuro en el borde nuevo → INDECISO.
+
+    Sin anillo, indeciso o sin canal alfa → la misma imagen."""
+    from collections import deque
+    if "A" not in im.getbands():
+        return im
+    w, h = im.size
+    px = im.load()
+    n = w * h
+    op = bytearray(1 if px[i % w, i // w][3] >= 128 else 0 for i in range(n))
+    tono = [max(px[i % w, i // w][:3]) for i in range(n)]
+
+    def vecinos(i):
+        x, y = i % w, i // w
+        for dx, dy in _V4:
+            a, b = x + dx, y + dy
+            if 0 <= a < w and 0 <= b < h:
+                yield b * w + a
+            else:
+                yield -1                                   # fuera del lienzo = fondo de fuera
+
+    def vecinos8(i):
+        x, y = i % w, i // w
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                a, b = x + dx, y + dy
+                if (dx or dy) and 0 <= a < w and 0 <= b < h:
+                    yield b * w + a
+
+    def exterior(opaco):
+        ext = bytearray(n)
+        q = deque(i for i in range(n) if not opaco[i] and (i % w in (0, w - 1) or i // w in (0, h - 1)))
+        for i in q:
+            ext[i] = 1
+        while q:
+            for j in vecinos(q.popleft()):
+                if j >= 0 and not opaco[j] and not ext[j]:
+                    ext[j] = 1
+                    q.append(j)
+        return ext
+
+    def borde(opaco, ext):
+        return [i for i in range(n) if opaco[i] and any(j < 0 or ext[j] for j in vecinos(i))]
+
+    ext = exterior(op)
+    bd = borde(op, ext)
+    if not bd or sum(1 for i in bd if tono[i] < _NEGRO_CONTORNO) < 0.6 * len(bd):
+        return im                                          # no hay anillo: no se toca nada
+    # inundación desde fuera por lo casi negro, con la profundidad de cada píxel
+    tope = max(2, round(_GROSOR_CONTORNO * min(w, h)))
+    prof = {i: 1 for i in bd if tono[i] < _NEGRO_CONTORNO}
+    q = deque(prof)
+    while q:
+        i = q.popleft()
+        for j in vecinos8(i):                              # 8-vecinos: las puntas unidas en diagonal
+            if op[j] and tono[j] < _NEGRO_CONTORNO and j not in prof:
+                prof[j] = prof[i] + 1
+                if prof[j] > tope:
+                    return im                              # se mete en el diseño: indeciso
+                q.append(j)
+    quita = set(prof)
+    # el suavizado gris del anillo que toca la región o el fondo de fuera, también
+    for i in list(quita):
+        for j in vecinos8(i):
+            if op[j] and j not in quita and tono[j] < _GRIS_CONTORNO:
+                quita.add(j)
+    op2 = bytearray(op)
+    for i in quita:
+        op2[i] = 0
+    # sin restos: ni oscuro en el borde nuevo ni islas sueltas
+    ext2 = exterior(op2)
+    bd2 = borde(op2, ext2)
+    if not bd2 or sum(1 for i in bd2 if tono[i] < _GRIS_CONTORNO) > 0.02 * len(bd2):
+        return im
+    def islas(opaco):                                    # grupos opacos (8-vecinos) de menos del 1 %
+        vistos, grupos = bytearray(n), []
+        for s in range(n):
+            if opaco[s] and not vistos[s]:
+                vistos[s], g, q = 1, 0, deque([s])
+                while q:
+                    i = q.popleft()
+                    g += 1
+                    for j in vecinos8(i):
+                        if opaco[j] and not vistos[j]:
+                            vistos[j] = 1
+                            q.append(j)
+                grupos.append(g)
+        return sum(1 for g in grupos if g < 0.01 * sum(grupos))
+    if islas(op2) > islas(op):
+        return im                                          # quedarían islas sueltas: indeciso
+    out = im.copy()
+    alfa = out.getchannel("A")
+    pa = alfa.load()
+    for i in quita:
+        pa[i % w, i // w] = 0
+    for i in range(n):                                     # y el suavizado semitransparente de fuera del anillo:
+        if ext[i]:                                         # sin él, al escalar dejaría alguna mota oscura
+            pa[i % w, i // w] = 0
+    out.putalpha(alfa)
+    return out
+
+
+def escala_con_alfa(im: "Image.Image", caja: tuple[int, int]) -> "Image.Image":
+    """Encaja (sin deformar, `ImageOps.contain`, LANCZOS) con el alfa PREMULTIPLICADO —el borde no se mezcla
+    con el negro de lo transparente— y deja el alfa binario (≥ 128 → 255, si no 0)."""
+    from PIL import ImageOps
+    im = ImageOps.contain(im.convert("RGBa"), caja, Image.LANCZOS).convert("RGBA")
+    im.putalpha(im.getchannel("A").point(lambda v: 255 if v >= 128 else 0))
+    return im
+
+
+def prepara_escudo(im: "Image.Image", caja: tuple[int, int], contorno: bool | None = None) -> "Image.Image":
+    """Lo común a todos los conversores de escudos: fuera el aire, fuera el contorno oscuro (salvo que se pida
+    mantenerlo; `None` = la opción global) y escalado con alfa a `caja`. Devuelve RGBA de `caja` o menos."""
+    im = recorta_aire(im.convert("RGBA"))
+    tope = (4 * caja[0], 4 * caja[1])
+    if im.width > tope[0] and im.height > tope[1]:       # una imagen enorme se acerca antes a su tamaño (con
+        from PIL import ImageOps                         # alfa, sin binarizar): el contorno se mide a esa escala
+        im = ImageOps.contain(im.convert("RGBa"), tope, Image.LANCZOS).convert("RGBA")
+    if not (mantener_contorno() if contorno is None else contorno):
+        im = recorta_aire(quita_contorno(im))
+    return escala_con_alfa(im, caja)
+
+
 def to_game_bmp(image_bytes: bytes, size: tuple[int, int], *, dither: bool = False,
                 flat: bool = False, cover: bool = False, encaja: bool = False) -> bytes:
     """Convierte una imagen (PNG/JPG/…) a BMP 256 colores del juego con la paleta fija.
@@ -115,6 +345,8 @@ def to_game_bmp(image_bytes: bytes, size: tuple[int, int], *, dither: bool = Fal
     de mapear: (1) mediana suave sobre el original (quita motas/bloques JPEG sin comerse el borde),
     (2) reducción a pocos colores (MEDIANCUT) → regiones realmente planas; así cada zona mapea a UNA
     sola entrada de la paleta. Sin dither (los escudos son planos)."""
+    if flat and encaja:                            # ESCUDO: sin huecos transparentes por dentro
+        image_bytes = rellena_huecos_escudo(image_bytes)
     img = guard_image(Image.open(BytesIO(image_bytes)))
     opaco = None
     if img.mode in ("RGBA", "LA", "P"):
@@ -161,12 +393,39 @@ def to_game_bmp(image_bytes: bytes, size: tuple[int, int], *, dither: bool = Fal
     return out.getvalue()
 
 
+# MARGEN DE SOMBRA: el juego pinta la sombra del escudo MINIESC 3 px a la derecha y abajo, y la
+# del NANOESC 2 px. Dinamic dejaba ese hueco libre: medido en los 528 escudos de 5.0 Oro y los
+# 681 de 6.0 Oro, el margen derecho e inferior no baja de 3 (mini) y 2 (nano) salvo rarezas,
+# mientras que el izquierdo y el de arriba llegan a 0. Es también la regla del tutorial de PC
+# Futbolpedia. Así que el escudo se encaja en el lienzo MENOS ese margen y se pega arriba a la
+# izquierda; el resto queda transparente (índice 0). RIDIESC (la camisetita) y BIGESC, sin margen.
+SOMBRA_ESCUDO = {"mini": 3, "nano": 2}
+
+
+def _con_sombra(bmp: bytes, size: tuple[int, int]) -> bytes:
+    """Pega un BMP de paleta arriba a la izquierda de un lienzo `size` transparente (índice 0)."""
+    im = Image.open(BytesIO(bmp))
+    im.load()
+    lienzo = Image.new("P", size, 0)
+    lienzo.putpalette(im.getpalette())
+    lienzo.paste(im, (0, 0))
+    out = BytesIO()
+    lienzo.save(out, format="BMP")
+    return out.getvalue()
+
+
 def escudo_set(image_bytes: bytes) -> dict[str, bytes]:
     """Escudo en los cuatro tamaños {nano, mini, ridi, big} como BMP del juego.
     `flat=True`: los escudos son gráficos planos → se aplana el ruido para evitar puntitos.
-    `encaja=True`: se conserva la proporción del escudo (Dinamic no los estiraba)."""
-    return {name: to_game_bmp(image_bytes, size, flat=True, encaja=True)
-            for name, size in ESCUDO_SIZES.items()}
+    `encaja=True`: se conserva la proporción del escudo (Dinamic no los estiraba).
+    MINIESC y NANOESC dejan libre el margen de la sombra (`SOMBRA_ESCUDO`)."""
+    out = {}
+    for name, size in ESCUDO_SIZES.items():
+        m = SOMBRA_ESCUDO.get(name, 0)
+        caja = (size[0] - m, size[1] - m)
+        bmp = to_game_bmp(image_bytes, caja, flat=True, encaja=True)
+        out[name] = _con_sombra(bmp, size) if m else bmp
+    return out
 
 
 def _una_foto(image_bytes: bytes, size, dither: bool, fondo: str = "blanco") -> bytes:
@@ -388,6 +647,12 @@ def _cabeza(im: "Image.Image") -> tuple[int, int, int] | None:
     alto = by1 - by0
     if alto < 20:
         return None
+    # Pelo pegado al borde de arriba = primer plano con la cabeza CORTADA (algunas fotos
+    # nuevas): no hay coronilla que medir y el ancho salía de la mitad del pelo, así que se
+    # ampliaba el doble y se rellenaba arriba estirando el borde (foro: en la
+    # ficha, de la frente a la nariz). Mejor el encuadre de antes, que la enseña entera.
+    if by0 <= 1:
+        return None
     # El recorrido va por FILAS sobre los bytes crudos de la máscara (`find`/`rfind` en C): a
     # mano, píxel a píxel, son 100.000 vueltas de Python por foto y esto corre también al armar
     # la descarga, con miles de fotos por mod.
@@ -413,6 +678,14 @@ def _cabeza(im: "Image.Image") -> tuple[int, int, int] | None:
         return None                                     # sin cuello visible: no se puede medir
     banda = [c for c in centros[:cuello] if c is not None]
     if len(banda) < 8:
+        return None
+    # Cabeza estrecha pegada ARRIBA = primer plano cortado otra vez, pero con unos píxeles de
+    # aire sobre el pelo (foro, 2ª tanda: González, Navarro, Parreño, Óskarsson, Rioja):
+    # el «cuello» salía del pelo y la cabeza medía un 23-43% del ancho cuando la cara llena
+    # más de la mitad, así que se ampliaba el doble. Una cabeza de verdad tan arriba nunca es
+    # tan estrecha. Umbral al 60%: Buonanotte (Elche) medía justo el 50% y se colaba; en 110 fotos
+    # las cabezas cortadas miden 23-50% y las bien medidas, 69% o más.
+    if by0 < h * 0.07 and pico < w * 0.6:
         return None
     cx = sorted(banda)[len(banda) // 2]
     return (round(cx - pico / 2), round(cx + pico / 2), by0)
@@ -547,7 +820,19 @@ def fuente_de_minifoto(png: bytes, lado: int = 128) -> bytes:
         cuadro = _pega_extendiendo(entera, (lado, lado),
                                    (lado - entera.width) // 2, (lado - entera.height) // 2)
     else:
-        cuadro = encuadre_ficha(im, (lado, lado))
+        # MUY VERTICAL (la ficha de 124x182 de PCF7, o una foto de prensa): ni `encuadre_ficha` ni un cuadrado del
+        # ancho de la foto dejan ver la cara entera, porque la ficha ya trae la cabeza ocupando todo el ancho y es mas
+        # alta que ancha: se iba la barbilla (foro, 09-nov-2026; 29 de 48 fotos ni siquiera tenian cabeza
+        # medible y caian a un recorte anclado arriba). Se coge un cuadrado del 82% del alto, centrado un poco por
+        # encima de la mitad, y lo que falta a los lados se completa estirando el borde (el fondo del retrato).
+        rgb = im.convert("RGB")
+        w, h = rgb.size
+        lado_src = max(w, round(h * 0.82))
+        y0 = max(0, min(h - lado_src, round(h * 0.47 - lado_src / 2))) if lado_src < h else 0
+        tira = rgb.crop((0, y0, w, y0 + min(lado_src, h)))
+        k = lado / lado_src
+        esc = tira.resize((max(1, round(w * k)), max(1, round(tira.height * k))), Image.LANCZOS)
+        cuadro = _pega_extendiendo(esc, (lado, lado), (lado - esc.width) // 2, (lado - esc.height) // 2)
     out = BytesIO()
     cuadro.save(out, "PNG")
     return out.getvalue()

@@ -28,6 +28,9 @@ DB_STRINGS = 10  # nº de cadenas de BBDD en un jugador nacional
 # 35 era nuestro. Se sube a 50, que es lo que está demostrado; pasar de ahí ya habría que
 # validarlo en la VM (pedido en el foro, 2026-08-29).
 MAX_PLAYERS = 50
+# El equipo «Jugadores Libres» (el pozo de donde ficha el juego) admite más: lo pidieron en el foro
+# (28-oct-2026). Pasar de 50 no está validado en el juego; se sube solo en ese equipo y lo prueban los usuarios.
+MAX_PLAYERS_LIBRES = 100
 
 # offsets dentro del bloque fijo de 18 bytes del jugador
 _FIXED = {
@@ -257,12 +260,12 @@ def new_player(*, pointer: int, number: int, short: str, long: str, demarcation:
     )
 
 
-def add_player(blk: "Block", player: FullPlayer) -> int:
+def add_player(blk: "Block", player: FullPlayer, maximo: int = MAX_PLAYERS) -> int:
     """Inserta manteniendo el orden por tipo (portero→defensa→medio→delantero).
     Devuelve el índice donde quedó. Lanza ValueError si el equipo está lleno o
     el puntero ya existe en el bloque."""
-    if len(blk.players) >= MAX_PLAYERS:
-        raise ValueError(f"el equipo ya tiene el máximo de {MAX_PLAYERS} jugadores")
+    if len(blk.players) >= maximo:
+        raise ValueError(f"el equipo ya tiene el máximo de {maximo} jugadores")
     if any(p.pointer == player.pointer for p in blk.players):
         raise ValueError(f"puntero {player.pointer} repetido en el equipo")
     player.foreign = blk.foreign

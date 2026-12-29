@@ -81,7 +81,10 @@ def test_una_foto_muy_vertical_se_recorta_para_que_la_cara_se_vea():
     recorta. Se mide el ancho de la cabeza, no el color de los bordes: comprobar que no hay
     franjas negras no protege de nada, porque nunca las hay."""
     ancho = _ancho_cabeza(_mini(_retrato(300, 480)).convert("RGB"))
-    assert ancho > 0.45, f"la cabeza se queda en el {ancho:.0%} del ancho: no se lee a 32×32"
+    # Desde el 09-nov-2026 (foro) el recorte es un cuadrado del 82 % del alto y no un primer plano a la cara,
+    # para que no se vaya la barbilla: la cara queda algo menor que antes (~32 %), pero mayor que encajando la foto
+    # entera en el cuadrado (~26 %), que es lo que esto vigila.
+    assert ancho > 0.28, f"la cabeza se queda en el {ancho:.0%} del ancho: no se lee a 32×32"
 
 
 def test_no_quedan_franjas_negras_en_ningun_caso():

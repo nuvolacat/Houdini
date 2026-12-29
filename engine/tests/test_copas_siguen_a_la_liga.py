@@ -162,10 +162,13 @@ def test_las_copas_registradas_son_las_que_dependen_de_la_liga():
             assert not c.get("sigue_liga"), c["key"]
 
 
-def test_pcf2000_todavia_no_tiene_copas_registradas():
-    """A propósito: en PCF2000 las copas nacionales están localizadas pero sin mapear (sus
-    plazas traen códigos que ni siquiera están en su base). Cuando se mapeen, este test cambia."""
+def test_pcf2000_solo_registra_la_copa_del_rey():
+    """En PCF2000 la única copa nacional mapeada es la Copa del Rey (12-dic-2026: localizada por su
+    nombre «CREY» y con la misma forma que la de PCF7). Las de Francia y Alemania siguen sin mapear:
+    sus ligas tampoco lo están y no se puede demostrar cuál de las tablas gemelas es cuál."""
     from houdini_engine.formats import pcf2000_manager as _PM
     from houdini_engine.formats import pcf7_manager as P7
-    assert _PM
-    assert not P7.CUP_SLOTS.get(5115904)
+    esperadas = [0x4AC3C4 + 2 * i for i in range(44)] + [0x4AC46C + 2 * i for i in range(67)]
+    assert P7.CUP_SLOTS.get(5115904) == esperadas
+    marcadas = {c["key"] for c in _PM.FDI_EUROCUPS[5115904] if c.get("sigue_liga")}
+    assert marcadas == {"copa_rey_1", "copa_rey_2"}

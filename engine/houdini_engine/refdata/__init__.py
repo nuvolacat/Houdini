@@ -8,7 +8,7 @@
         (puntero = ID de catálogo con rangos por país; "Punteros Equipos V.2020"
         de peu7510). Superset consistente del mdb (Barcelona=1, R.Madrid=4…).
         El tramo 5781-9000 está LIBRE en esta numeración (Argentina usa 9000+).
-    pcf4_camisas.json  44 equipos — de qué hueco de PC Fútbol 4.0 sale la camiseta de
+    pcf4_camisas.json  44 equipos — de qué hueco de PCF 4.0 sale la camiseta de
         cada club (tabla escrita a mano, ver `pcf4_camisas()`).
 """
 from __future__ import annotations

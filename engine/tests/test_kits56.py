@@ -1,4 +1,4 @@
-"""Dibujo de la equipación del simulador de PC Fútbol 5 y 6.
+"""Dibujo de la equipación del simulador de PCF 5 y 6.
 
 Aquí la equipación no es una imagen como en 7/2000/2001: son 192 índices de la paleta VGA en
 `DATSIM.PKF`, y para verla en la ficha hay que pintarla. Lo que se comprueba es que los colores

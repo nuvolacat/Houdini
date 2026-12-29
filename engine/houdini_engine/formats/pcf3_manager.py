@@ -4,7 +4,7 @@
 1991. Igual que el `manager.exe` de 5.0/6.0, lleva topes escritos en el propio código.
 
 **TOPE DE EXTRANJEROS TITULARES.** El juego avisa con «El máximo de jugadores extranjeros
-titulares es 3». La comprobación se desensambló y es esta, en DOS sitios (dos pantallas):
+titulares es 3». La comprobación, leída en el código del juego, es esta, en DOS sitios (dos pantallas):
 
     push  word ptr [bp-8]      ; el equipo
     lcall <rutina>             ; cuenta cuántos extranjeros hay en el once

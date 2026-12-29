@@ -74,7 +74,7 @@ def inicial_sin_acento(s: str) -> str:
     En la base original hay **716 campos con acentos dentro y NI UNO que empiece por acento**: es
     la convención de Dinamic, y el escaneo se apoya en ella para localizar los campos. Si se
     escribe «Álvaro Cortés», ese campo deja de reconocerse: el jugador DESAPARECE del equipo y se
-    descuadra el anclaje de las medias (le pasaba a la importación desde la caché). Ensanchar el
+    descuadra el anclaje de las medias (le pasaba a la importación). Ensanchar el
     escáner para admitirlo es peor —con `Í` aparecía un 'ÍJzwkpz' que se comía al 'Santiago
     Bernabéu' de al lado, y con `È` se partía en dos el Mallorca—, así que se escribe como lo
     escribiría el juego: «Alvaro Cortés».

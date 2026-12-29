@@ -1,4 +1,4 @@
-"""PC Fútbol 7 — round-trip byte-perfecto del contenedor FDI y los 3 registros.
+"""PCF 7 — round-trip byte-perfecto del contenedor FDI y los 3 registros.
 
 Ficheros reales en `gamedata/FUTBOL7/DBDAT/` (gitignored). Los tests se saltan si
 no están.
